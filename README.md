@@ -49,9 +49,6 @@ and the [results dashboard](https://mvp-ai-lab.github.io/SpatialArena/).
   </tr>
 </table>
 
-SpatialArena is **artifact-only**: a method reads the canonical benchmark images and writes standardized prediction
-artifacts (depth maps, COLMAP cameras, point clouds). The evaluators read only those artifacts plus the canonical
-ground truth; they never import or instantiate DA3, VGGT, AMB3R or any other external model.
 
 ## News
 
