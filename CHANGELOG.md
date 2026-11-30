@@ -30,8 +30,15 @@ SpatialArena changes. The history before the split is in FeedForward-Benchmark's
 - Webpage navbar: GitHub and Hugging Face dataset links at the top right. The dark-mode switch is hidden for now; the
   page still follows a saved choice or the system setting.
 - README: the logo sits on the title line at a smaller size, and a News section starts with the release.
+- README News: Depth Pro 2 (H+) added to the benchmark (30 Nov 2026).
 - Webpage: Depth Pro 2 H+ (`DEPTH_PRO_2_H`) results on MonoDepth and VideoDepth, with its display name, links and
   model type.
+- Webpage data: Depth Pro 2 H+ is re-scored from its fresh predictions (Hugging Face
+  `Predictions/depth-pro-2-h-fresh-20261127`) under the same protocol as the other methods. All 123 scenes are scored
+  (MonoDepth 34, VideoDepth 89), with the normal MAE where the other methods have it. MonoDepth covers every frame of
+  each scene, as the API models do, rather than the 100-frame subsets of the older runs (aerialmetric 3,596 frames,
+  synth4k 1,959). Its overall score goes from 34.87 to 37.18 and it stays 19th; no other method's rank changes.
+  The earlier Depth Pro 2 H+ reports (2026-11-26) are superseded.
 - README: rewritten for readability. It now has a header with the logo, authors, and badges (arXiv, Hugging Face
   dataset, leaderboard, tests, coverage, Python, license), the benchmark at a glance, and a task/dataset table. Its
   quick start follows the dashboard's four steps with their code and terminal output (install, describe your model

@@ -52,6 +52,8 @@ and the [results dashboard](https://mvp-ai-lab.github.io/SpatialArena/).
 
 ## News
 
+- **30 Nov 2026:** We added [Depth Pro 2](https://arxiv.org/abs/2611.26603) (H+) to the benchmark, scored on
+  MonoDepth and VideoDepth. See where it ranks on the [leaderboard](https://mvp-ai-lab.github.io/SpatialArena/)!
 - **24 Nov 2026:** We released SpatialArena!
 
 ## Contents
