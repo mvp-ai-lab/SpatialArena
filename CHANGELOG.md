@@ -39,6 +39,10 @@ SpatialArena changes. The history before the split is in FeedForward-Benchmark's
   each scene, as the API models do, rather than the 100-frame subsets of the older runs (aerialmetric 3,596 frames,
   synth4k 1,959). Its overall score goes from 34.87 to 37.18 and it stays 19th; no other method's rank changes.
   The earlier Depth Pro 2 H+ reports (2026-11-26) are superseded.
+- Webpage Artifact Viewer: the released subset (`artifacts/`) is re-exported for the new leaderboard, so Depth Pro 2
+  H+ is among the methods shown on every MonoDepth and VideoDepth scene. Per `top_methods`, it takes the place of
+  InfiniDepth on MonoDepth and of DVD on Bonn and DyCheck; on SpatialArena's ChrispAlley1 the camera-conditioned
+  Pi3X [+C] and MapAnything [+C] (now with viewer assets there) also replace VGGT, OmniVGGT and IGGT.
 - README: rewritten for readability. It now has a header with the logo, authors, and badges (arXiv, Hugging Face
   dataset, leaderboard, tests, coverage, Python, license), the benchmark at a glance, and a task/dataset table. Its
   quick start follows the dashboard's four steps with their code and terminal output (install, describe your model

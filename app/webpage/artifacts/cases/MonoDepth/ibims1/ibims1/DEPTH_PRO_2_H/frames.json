@@ -1,0 +1,67 @@
+{
+ "task": "MonoDepth",
+ "dataset": "ibims1",
+ "scene": "ibims1",
+ "frames": [
+  {
+   "frame": "corridor_01",
+   "gt": "corridor_01.npy",
+   "absrel": 0.013901659295337503,
+   "delta125": 0.9981854608831626
+  },
+  {
+   "frame": "kitchen_03",
+   "gt": "kitchen_03.npy",
+   "absrel": 0.010359548117625007,
+   "delta125": 0.9991388706793224
+  },
+  {
+   "frame": "lectureroom_04",
+   "gt": "lectureroom_04.npy",
+   "absrel": 0.015074275638654966,
+   "delta125": 0.9931276750647239
+  },
+  {
+   "frame": "livingroom_13",
+   "gt": "livingroom_13.npy",
+   "absrel": 0.010215504061140655,
+   "delta125": 0.9994737364710555
+  },
+  {
+   "frame": "restaurant_02",
+   "gt": "restaurant_02.npy",
+   "absrel": 0.030007730355144806,
+   "delta125": 0.9840790902748308
+  },
+  {
+   "frame": "storageroom_08",
+   "gt": "storageroom_08.npy",
+   "absrel": 0.012586889783634668,
+   "delta125": 0.9999966591051079
+  }
+ ],
+ "size": {
+  "height": 480,
+  "width": 640
+ },
+ "depth_range": [
+  0.8788895487785339,
+  9.299389839172363
+ ],
+ "metrics": {
+  "abs_relative_difference": 0.024369057456403827,
+  "squared_relative_difference": 0.01582597845995324,
+  "rmse_linear": 0.20189316133431767,
+  "rmse_log": 0.048671825462077364,
+  "log10": 0.010324435230458841,
+  "delta103_acc": 0.8114716657050447,
+  "delta125_acc": 0.990091912612369,
+  "delta125_2_acc": 0.9964532813492126,
+  "delta125_3_acc": 0.9989775322884727,
+  "i_rmse": 0.020587285365900997,
+  "silog_rmse": 4.852665390641204,
+  "absrel_percent": 2.436905745640382,
+  "delta103_percent": 81.1471665705045,
+  "delta125_percent": 99.00919126123686
+ }
+}
