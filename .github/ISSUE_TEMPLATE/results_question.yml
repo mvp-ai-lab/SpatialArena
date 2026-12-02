@@ -1,0 +1,39 @@
+name: Results question
+description: A leaderboard number, a ranking or an evaluation protocol looks wrong or unclear.
+title: "[Results] "
+labels: ["results"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The protocols are described in [docs/evaluation.md](https://github.com/mvp-ai-lab/SpatialArena/blob/main/docs/evaluation.md).
+        If you reproduced a number yourself and got a different one, please include the environment report below.
+
+  - type: input
+    id: where
+    attributes:
+      label: Task, dataset and method
+      description: e.g. "VideoDepth / spatialarena / Depth Pro 2 H+, AbsRel"
+    validations:
+      required: true
+
+  - type: textarea
+    id: question
+    attributes:
+      label: What looks wrong or unclear?
+      description: The number on the leaderboard, the number you expected, and where your expectation comes from.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Your reproduction (optional)
+      description: The commands you ran and the report you got (e.g. the eval_*.json), if you reproduced it.
+      render: text
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment (if you reproduced it)
+      description: The output of `python -m spatialarena.collect_env`.

@@ -1,0 +1,45 @@
+name: Feature request
+description: Suggest a new feature, dataset, metric or improvement.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        To have your own model evaluated, please follow
+        [Submitting a model](https://github.com/mvp-ai-lab/SpatialArena/blob/main/docs/benchmark/submitting_a_model.md)
+        instead of opening an issue.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of request
+      options:
+        - New dataset or scene
+        - New metric or protocol change
+        - Support for an existing public method
+        - Tooling (CLI, configs, job system)
+        - Webpage / leaderboard / artifact viewer
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What you would like to happen, with links to papers, code or data where relevant (and their licenses).
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

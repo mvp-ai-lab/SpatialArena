@@ -85,6 +85,18 @@ python -m pylint spatialarena scripts test
 python -m pytest test
 ```
 
+Pull requests run the same checks in CI (`.github/workflows/pr-checks.yml`, next to the tests in `tests.yml`). To
+reproduce them locally:
+
+```bash
+python scripts/test/check_style.py --base origin/main  # yapf on the changed lines, headers of new files, compile,
+                                                       # 120-char limit, bash -n, JSON, node --check
+python -m pylint spatialarena scripts test app
+bash scripts/test/smoke_runnable.sh  # imports every module, CLI --help, plans every configs/benchmark/*.yaml
+```
+
+Only the lines a change touches must be yapf-formatted, so older code never blocks a pull request.
+
 A pre-commit hook enforces the first two (py_compile + pylint, on staged files only, so a commit
 is never blocked by a pre-existing issue elsewhere) automatically. `.pylintrc` disables the
 Convention/Refactor/Warning categories repo-wide, so a plain `pylint` run only enforces Error/

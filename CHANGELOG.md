@@ -6,6 +6,18 @@ SpatialArena changes. The history before the split is in FeedForward-Benchmark's
 
 ### Added
 
+- Issue forms (`.github/ISSUE_TEMPLATE/`): a bug report that asks for the area, the steps, the logs, the job system
+  and the environment, a results question for leaderboard numbers, and a feature request; blank issues are off, and
+  model submissions are pointed to the submission guide. `python -m spatialarena.collect_env` prints the environment
+  the bug report asks for: the OS, the Python version and environment kind (conda, venv, uv or system), the dependency
+  versions, the PyTorch CUDA build, the GPUs and driver, Slurm, and the git commit, with the home directory shown as
+  `~`. Tested in `test/test_collect_env.py`.
+- CI: a pull-request workflow (`.github/workflows/pr-checks.yml`). The style job runs
+  `scripts/test/check_style.py` (yapf on the changed lines only, the copyright/SPDX header of new files, and over the
+  whole repository: compile, the 120-character limit, `bash -n`, JSON parsing and `node --check` of the webpage
+  scripts) and pylint. The runnable job installs the package and runs `scripts/test/smoke_runnable.sh`: it imports
+  every module (skipping those that need only the optional pyrender or textual), runs each CLI's `--help` and plans
+  every config in `configs/benchmark/`. Both scripts run locally as well.
 - Webpage: a Submit tab for model submissions that we evaluate on our servers (`app/webpage/js/submit.js`). The form
   takes the model, its code and the licenses of the code and of the weights, the tasks and tracks (checked against
   `task_track_matrix.py`), the command template (it runs from our checkout, so repository files are

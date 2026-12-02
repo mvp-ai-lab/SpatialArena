@@ -1,0 +1,107 @@
+name: Bug report
+description: Something in SpatialArena fails, crashes or gives a wrong result.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please search the [existing issues](https://github.com/mvp-ai-lab/SpatialArena/issues)
+        first. For a question about a leaderboard number, use the "Results question" form instead.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of SpatialArena is affected?
+      options:
+        - Evaluation / metrics (spatialarena.eval)
+        - Inference adapter of a method (scripts/inference)
+        - Dataset download or preparation (spatialarena.download, scripts/preprocess)
+        - Run configs, script generation or job submission (run_config, Slurm/native)
+        - Submitting a model (submission template or checker)
+        - Webpage / leaderboard / artifact viewer
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What you expected to happen, and what happened instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: |
+        The exact commands, and the config file or the task / dataset / scene / method involved.
+        Please remove private paths and tokens.
+      placeholder: |
+        1. python -m spatialarena.run_config configs/benchmark/evaluation_example.yaml generate
+        2. ...
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output and logs
+      description: The full traceback or the relevant part of the job log. It is shown as code, so no backticks are needed.
+      render: text
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: |
+        Run this in the environment that shows the problem and paste the whole output. It lists the OS, the Python
+        version and environment kind (conda / venv / uv), the package versions, the PyTorch CUDA build, the GPUs and
+        the git commit. Your home directory is replaced by `~`.
+
+        ```shell
+        python -m spatialarena.collect_env
+        ```
+      placeholder: |
+        **system**
+        - os: Ubuntu 24.04 LTS
+        ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: job-system
+    attributes:
+      label: How do you run the jobs?
+      options:
+        - Slurm
+        - Native (local, no Slurm)
+        - Python API (BenchmarkEvaluator) in my own code
+        - Not applicable
+    validations:
+      required: true
+
+  - type: input
+    id: install
+    attributes:
+      label: How did you install SpatialArena?
+      description: e.g. "pip install -e . in a conda env, torch 2.x with CUDA 12.8 from pytorch.org"
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?
+      description: What you have tried, whether an earlier commit works, screenshots of the webpage, ...
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues, and this is not a duplicate.
+          required: true
+        - label: I can reproduce this on the latest `main`, or I have said above which commit I use.
