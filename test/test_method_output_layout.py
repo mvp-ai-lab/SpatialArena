@@ -176,20 +176,22 @@ def test_vggt_and_da3_dry_runs_report_standard_artifact_layout(tmp_path):
     Image.new("RGB", (8, 8), color=(255, 0, 0)).save(images / "000.png")
 
     repo_root = Path(__file__).resolve().parents[1]
-    for script_name, method in (
-        ("vggt.py", "VGGT"),
-        ("da3.py", "DA3"),
-        ("pi3.py", "PI3"),
-        ("fastvggt.py", "FASTVGGT"),
-        ("come.py", "COME"),
-        ("cut3r.py", "CUT3R"),
-        ("fast3r.py", "FAST3R"),
-        ("vggt_omega.py", "VGGT_OMEGA"),
+    for method in (
+            "VGGT",
+            "DA3-L",
+            "PI3",
+            "FASTVGGT",
+            "COME",
+            "CUT3R",
+            "FAST3R",
+            "VGGT_OMEGA",
     ):
         result = subprocess.run(
             [
                 sys.executable,
-                f"scripts/inference/{script_name}",
+                "scripts/inference/run_model.py",
+                "--model",
+                method,
                 "--data_path",
                 str(scene),
                 "--output_path",

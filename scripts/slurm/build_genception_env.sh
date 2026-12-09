@@ -34,7 +34,7 @@ echo "Python: $PYTHON"
 # Pure-Python/JAX stack -- no CUDA extension compilation needed, unlike
 # AMB3R's torch_scatter/pytorch3d (built from source in scripts/slurm/build_si_bench_env.sh).
 "$PYTHON" -m pip install --upgrade pip
-# opencv-python-headless: the official camera-pose evaluation's frame resize (scripts/inference/genception.py
+# opencv-python-headless: the official camera-pose evaluation's frame resize (spatialarena/models/genception.py
 # falls back to PIL without it). --upgrade picks up upstream fixes (e.g. the diffusion_single_step one).
 "$PYTHON" -m pip install "jax[cuda12]" flax mediapy safetensors ml_dtypes opencv-python-headless
 "$PYTHON" -m pip install --upgrade \

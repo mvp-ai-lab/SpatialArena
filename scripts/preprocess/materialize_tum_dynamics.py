@@ -389,7 +389,7 @@ def write_metadata(output_root: Path, scenes: list[dict]) -> None:
         "average_images_per_scene":
             total_images / len(scenes) if scenes else 0.0,
         # TUM depth PNGs are 16-bit with 5000 units per metre (cvg.cit.tum.de
-        # "File Formats"), not millimetres; adapter_utils.load_depth_priors
+        # "File Formats"), not millimetres; adapter_utils.load_optional_depth_priors
         # reads this instead of guessing.
         "depth_png_scale":
             TUM_DEPTH_PNG_SCALE,

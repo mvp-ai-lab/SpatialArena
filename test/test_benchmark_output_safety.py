@@ -18,7 +18,6 @@ from scripts.inference.adapter_utils import (
     export_depth_predictions,
     load_colmap_camera_priors,
     load_depth_prior_file,
-    load_depth_priors,
     load_optional_depth_priors,
     resolve_camera_conditioned_inputs,
     resolve_camera_conditioned_image_paths,
@@ -100,7 +99,8 @@ def test_cleanup_intermediate_paths_can_keep_scratch_dirs(
     assert scratch.is_dir()
 
 
-def test_load_depth_priors_resolves_sintel_dpt_layout(tmp_path: Path) -> None:
+def test_load_optional_depth_priors_resolves_sintel_dpt_layout(
+        tmp_path: Path) -> None:
     scene = "alley_1"
     image_dir = tmp_path / "training" / "final" / scene
     depth_dir = tmp_path / "training" / "depth" / scene
@@ -116,13 +116,14 @@ def test_load_depth_priors_resolves_sintel_dpt_layout(tmp_path: Path) -> None:
         handle.write(struct.pack("i", depth.shape[0]))
         depth.tofile(handle)
 
-    loaded = load_depth_priors(image_dir, [str(image_path)])
+    loaded, _, _ = load_optional_depth_priors(image_dir, [str(image_path)])
 
     assert len(loaded) == 1
     np.testing.assert_allclose(loaded[0], depth)
 
 
-def test_load_depth_priors_reads_pfm_depth_prior(tmp_path: Path) -> None:
+def test_load_optional_depth_priors_reads_pfm_depth_prior(
+        tmp_path: Path) -> None:
     image_dir = tmp_path / "images"
     depth_dir = tmp_path / "depths"
     image_dir.mkdir()
@@ -137,7 +138,7 @@ def test_load_depth_priors_reads_pfm_depth_prior(tmp_path: Path) -> None:
         handle.write(b"-1.0\n")
         np.flipud(depth).astype(np.float32).tofile(handle)
 
-    loaded = load_depth_priors(tmp_path, [str(image_path)])
+    loaded, _, _ = load_optional_depth_priors(tmp_path, [str(image_path)])
 
     assert len(loaded) == 1
     np.testing.assert_allclose(loaded[0], depth)
@@ -418,7 +419,7 @@ def test_export_camera_pose_priors_satisfies_mvrecon_sparse_requirement(
     assert status.missing == []
 
 
-def test_load_depth_priors_uses_nearest_numeric_timestamp(
+def test_load_optional_depth_priors_uses_nearest_numeric_timestamp(
         tmp_path: Path) -> None:
     image_dir = tmp_path / "images"
     depth_dir = tmp_path / "depths"
@@ -432,13 +433,13 @@ def test_load_depth_priors_uses_nearest_numeric_timestamp(
 
     Image.fromarray(depth).save(depth_dir / "1548266470.88322.png")
 
-    loaded = load_depth_priors(tmp_path, [str(image_path)])
+    loaded, _, _ = load_optional_depth_priors(tmp_path, [str(image_path)])
 
     assert len(loaded) == 1
     np.testing.assert_allclose(loaded[0], depth.astype(np.float32) / 1000.0)
 
 
-def test_load_depth_priors_accepts_bonn_sampled_timestamp_jitter(
+def test_load_optional_depth_priors_accepts_bonn_sampled_timestamp_jitter(
         tmp_path: Path) -> None:
     image_dir = tmp_path / "images"
     depth_dir = tmp_path / "depths"
@@ -452,7 +453,7 @@ def test_load_depth_priors_accepts_bonn_sampled_timestamp_jitter(
 
     Image.fromarray(depth).save(depth_dir / "1548339960.20095.png")
 
-    loaded = load_depth_priors(tmp_path, [str(image_path)])
+    loaded, _, _ = load_optional_depth_priors(tmp_path, [str(image_path)])
 
     assert len(loaded) == 1
     np.testing.assert_allclose(loaded[0], depth.astype(np.float32) / 1000.0)

@@ -43,7 +43,7 @@ belongs to a range track when its measured single-pass budget on one H200
 covers the track's longest input; since that bound grows from short to long to
 large, a method of a longer range is also in every shorter one. Long-sequence
 systems that chunk or stream internally (VGGT-Long, Pi-Long, VGGT-SLAM and the
-streaming methods of scripts/inference/streaming_slam.py, once measured) have
+streaming methods of spatialarena/models/streaming_slam.py, once measured) have
 no budget and belong to all three. Methods in `EXCLUDED_METHODS` are not
 evaluated on the SLAM track at all.
 

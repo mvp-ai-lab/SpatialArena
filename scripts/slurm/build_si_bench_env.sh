@@ -20,7 +20,7 @@
 #      spconv for CUDA 12 (AMB3R's PTv3 backend, thirdparty/ptv3/point_transformer.py).
 #   5. The long-sequence SLAM deps: gtsam-develop (cp311+ only, the reason for Python 3.11), faiss-gpu-cu12 (no deps,
 #      so it cannot pull numpy 2.x), viser 0.2.23 (VGGT-SLAM's pin) and VGGT-Long's C++ sim3solve.
-#   6. The official MonoDepth baselines / DVD (scripts/inference/single_image_depth.py, dvd.py): xformers for torch
+#   6. The official MonoDepth baselines / DVD (spatialarena/models/single_image.py, dvd.py): xformers for torch
 #      2.6 (UniDepth V2), MoGe's utils3d_moge pin and FlexGEMM's pin (MoGe-3; Triton kernels only, no CUDA extension).
 #      Their PyPI packages (diffusers 0.36.0, e3nn, ftfy, tabulate, ...) are in the freeze list of step 2.
 # The build node needs no GPU: CUDA extensions are compiled for the H200 (sm_90) and A100 (sm_80) explicitly.

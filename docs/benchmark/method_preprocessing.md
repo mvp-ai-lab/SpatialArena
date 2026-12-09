@@ -22,7 +22,7 @@ has two matching halves for every method below:
 
 1. **Before inference**: record exactly what happened to each image on its way into the model --
    how much it was scaled, and how many pixels (if any) of padding or cropping were added on each
-   side. This record is a `SpatialTransform` (defined in `scripts/inference/adapter_utils.py`).
+   side. This record is a `SpatialTransform` (defined in `spatialarena/models/utils.py`).
 2. **After inference**: use that same record to undo it -- scale the predicted depth map back
    down, strip off any padding, and mark any border pixel the model never actually saw as invalid
    (not a guess). Camera intrinsics get the matching inverse transform, so a COLMAP export's focal
@@ -42,7 +42,11 @@ logic another adapter already had. There is now exactly one name to look for:
 model_input, transforms = prepare_model_input(METHOD, image_paths, args=args, device=device)
 ```
 
-`prepare_model_input` (in `adapter_utils.py`) looks up `METHOD`'s own implementation -- a function
+Methods already on `spatialarena.models.BaseModel` (VGGT, RobustVGGT, FastVGGT, VGGT-Omega, Pi3X, DA3; see
+`docs/models.md`) implement this as their `preprocess()` method instead: it returns a `ModelInput` carrying the
+same `transforms`, and the base class does the restoration below. The rest still use:
+
+`prepare_model_input` (in `spatialarena/models/utils.py`) looks up `METHOD`'s own implementation -- a function
 named `preprocess_<method>` that every adapter module registers once, near its definition, via
 `register_preprocessor(METHOD, preprocess_<method>)` -- and calls it. The implementation still
 varies by method (a tensor, a list of per-view dictionaries, a batch dict, or a list of file paths
@@ -138,7 +142,7 @@ the aspect ratio and add blank borders instead.
 
 **Official single-image MonoDepth baselines and DVD: the method's own resize, checked on the way out.**
 These run their upstream inference code unmodified and never see a benchmark resize; each returns
-depth on the input image's grid, and `scripts/inference/single_image_depth.py` fails the case if a
+depth on the input image's grid, and `spatialarena/models/single_image.py` fails the case if a
 prediction's shape is not exactly the source image's (H, W) -- nothing is resized afterwards.
 - **MOGE / MOGE2 / MOGE3**: `MoGeModel.infer(resolution_level=9)` sizes its own token grid from the
   image's aspect ratio and returns depth at the input resolution.
@@ -157,7 +161,7 @@ prediction's shape is not exactly the source image's (H, W) -- nothing is resize
 - **DVD** (VideoDepth): the official training-scale resize (`plan_spatial_transform(method="dvd")`:
   at least 640x480, each side rounded up to 16, no crop or pad); the stitched disparity is restored
   to the source grid with `restore_prediction` before inversion.
-- **DEPTHCRAFTER / CHRONODEPTH** (VideoDepth, `scripts/inference/video_diffusion_depth.py`): the
+- **DEPTHCRAFTER / CHRONODEPTH** (VideoDepth, `spatialarena/models/video_diffusion_depth.py`): the
   official open-video preprocessing -- each side rounded to 64, long edge at most 1024 -- applied to
   every frame of the sequence (frames must share one source size); the prediction is resized
   bilinearly back to the source grid. See `docs/benchmark/depth_methods.md`.

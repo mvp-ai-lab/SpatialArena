@@ -1,4 +1,4 @@
-# Commercial VLMs on MonoDepth through OpenRouter (scripts/inference/openrouter_vlm_depth.py).
+# Commercial VLMs on MonoDepth through OpenRouter (spatialarena/models/openrouter_vlm.py).
 #
 # Runs locally (job_system: native; no GPU needed). The API key is never put in this file or the generated scripts:
 # export it in the shell that runs the config, together with a Python that has the requirements installed:

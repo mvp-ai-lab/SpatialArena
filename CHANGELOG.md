@@ -94,6 +94,16 @@ SpatialArena changes. The history before the split is in FeedForward-Benchmark's
   import), unused imports and variables, self-assignments, chained re-raises, `cv2` fallbacks catching `ImportError`
   only, and single-element unpacking in tests checked by `only()`. Deliberate patterns (best-effort broad excepts,
   tests reaching private members, mocks keeping real signatures) carry inline disables. No behavior changes.
+- `scripts/inference/` keeps only the engine's entry point `run_model.py`, the `adapter_utils` alias,
+  `single_view_groups.py`, `external_command_adapter.py` and the two in-interpreter launchers. The 40 per-method
+  scripts and module aliases (`vggt.py`, `moge.py`, `streaming_slam.py`, `single_image_depth.py`, ...) are removed:
+  the engine already ran every method through `run_model.py --model METHOD`, and they only re-exported
+  `spatialarena.models`. Use `run_model.py --model METHOD` (same options) in their place. `MethodSpec.adapter` now
+  names the method's module under `spatialarena/models`, and the resolution smoke runs once per model class.
+- `spatialarena/models` drops code nothing called: `amb3r.run_amb3r`, `single_image.run_single_image_depth`,
+  `utils.load_depth_priors` (`load_optional_depth_priors` is the one the models use), `utils.transform_intrinsics`,
+  the unused preprocessor registry (`register_preprocessor` / `prepare_model_input`), three COLMAP lookup helpers and
+  `point_query.METHOD_NAMES`. No behavior changes.
 - `scripts/inference/` drops two unused files: `official_depth_utils.py` (a staging helper no adapter imports) and
   `unavailable_method.py` (a not-runnable stub no registry entry or engine branch uses).
 - `scripts/inference/da3_mipnerf360.sh` and `da3_tanks_and_temples.sh` are removed: unused one-off loops that wrote

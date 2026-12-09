@@ -56,7 +56,7 @@ models:
   - {name: SENSENOVA_VISION, track: rgb}
   - {name: QWEN3_VL, track: rgb}
   - {name: GENCEPTION_DEPTH, track: rgb}
-  # Official single-image MonoDepth baselines (scripts/inference/single_image_depth.py; MonoDepth only).
+  # Official single-image MonoDepth baselines (spatialarena/models/single_image.py; MonoDepth only).
   - {name: MOGE, track: rgb}
   - {name: MOGE2, track: rgb}
   - {name: MOGE3, track: rgb}

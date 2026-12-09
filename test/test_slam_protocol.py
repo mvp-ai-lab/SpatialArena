@@ -5,7 +5,7 @@
 slam_inputs: The SLAM track's fixed input resolution: protocol sizes, the shared resize/pad, and the adapters' fixed
 mode.
 
-slam_depth_export: Per-frame depth / confidence export of the SLAM wrappers (scripts/inference/slam_depth_export.py).
+slam_depth_export: Per-frame depth / confidence export of the SLAM wrappers (spatialarena/models/slam_depth.py).
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from spatialarena.slam_protocol import DATASET_INPUT_SIZE, SLAM_INPUT_WIDTH, inp
 from scripts.inference.adapter_utils import FIXED_INPUT_ENV, fixed_input_size, load_patch_grid_tensor
 from scripts.inference.fixed_input_launcher import load_fixed_images
 from scripts.preprocess.materialize_slam_inputs import fit_camera, fit_image, pad_box
-from scripts.inference.slam_depth_export import (
+from spatialarena.models.slam_depth import (
     DepthSink,
     chunk_ranges,
     chunk_scale,

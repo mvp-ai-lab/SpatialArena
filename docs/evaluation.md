@@ -28,7 +28,7 @@ Where the numbers come from (never hand-typed or guessed):
   `scripts/preprocess/export_benchmark_data_doc.py` from the live `metadata.json` files under `benchmark_root`.
 - Case-list scene counts: `scripts/test/full_standard_*_cases*.txt` and
   [Full-Standard Case Lists](#full-standard-case-lists).
-- Evaluated images per scene: the frame-selection cap in `scripts/inference/adapter_utils.py::select_interval()`
+- Evaluated images per scene: the frame-selection cap in `spatialarena/models/utils.py::select_interval()`
   (see [Frame Selection](#frame-selection)) applied to the per-scene totals.
 - Licenses: `spatialarena/dataset_licenses.py`'s `SOURCE_LICENSES` registry (each entry verified against the
   source's own page; see `benchmark/data_leakage_notes.md` for the companion training-data-overlap research).
@@ -758,7 +758,7 @@ Dense benchmark adapters are implemented for `DA3-*`, `VGGT`, `PI3_X`,
 
 The official single-image MonoDepth baselines (`MOGE*`, `MARIGOLD*`, `LOTUS_D`,
 `DEPTH_PRO`, `UNIDEPTH_V2`, `INFINIDEPTH`) share
-`scripts/inference/single_image_depth.py`: each image is predicted on its own
+`spatialarena/models/single_image.py`: each image is predicted on its own
 with the method's own official resizing, and the prediction must come back on
 the source image's grid (a shape mismatch fails the case rather than being
 resized). Disparity models (`LOTUS_D`, and `DVD` on VideoDepth) keep their
@@ -766,7 +766,7 @@ normalized disparity in `raw_disparities/` and export `1 / max(q, 0.001)` as
 `depths/`; they declare `depth_output_space: inverse_depth`, so the engine scores them with `inverse_huber_irls_gt`, which reads `raw_disparities/` when present. The other baselines here output depth and are scored with `depth_huber_irls_gt` (`docs/benchmark/depth_methods.md`).
 
 The VideoDepth video diffusion baselines (`DEPTHCRAFTER`, `CHRONODEPTH`) share
-`scripts/inference/video_diffusion_depth.py`: the official pipelines on the selected frames, 5 denoising
+`spatialarena/models/video_diffusion_depth.py`: the official pipelines on the selected frames, 5 denoising
 steps, each side rounded to 64 with the long edge at most 1024, restored to the source grid.
 `DEPTHCRAFTER` outputs disparity (kept in `raw_disparities/`, scored with `inverse_huber_irls_gt`);
 `CHRONODEPTH` outputs normalized depth (scored with `depth_huber_irls_gt`). See
@@ -779,7 +779,7 @@ the official GeoNeXt-Wan (`GEONEXT_OFFICIAL_WAN`) and the local DVD-architecture
 
 `IGGT4D` runs its public API (`iggt4d.api.IGGT4D.inference`, Hugging Face
 checkpoint `HorizonRobotics/IGGT4D`) through a native adapter
-(`scripts/inference/iggt4d.py`); the instance head is skipped.
+(`spatialarena/models/iggt4d.py`); the instance head is skipped.
 `DEPTHLM` and `QWEN3_VL` use a point-query depth adapter: their upstream APIs
 return scalar text depth answers for queried pixels, so the adapter queries a
 fixed grid and interpolates those scalar answers into dense `depths/<stem>.npz`
@@ -789,7 +789,7 @@ benchmark artifacts. DepthLM requires gated Hugging Face access via
 
 The commercial VLMs (`CLAUDE_OPUS_5_5` = `anthropic/claude-opus-5.5`, `GPT_6_ASTRA` = `openai/gpt-6-astra`,
 `GEMINI_4_ARGON` = `google/gemini-4-argon`) are queried through OpenRouter by
-`scripts/inference/openrouter_vlm_depth.py`, on MonoDepth only. Each image is sent
+`spatialarena/models/openrouter_vlm.py`, on MonoDepth only. Each image is sent
 once (long side 1024 px) as two images, the clean photo and a copy with a 16x16 grid of numbered red markers, and the
 model returns every marker's metric depth as one JSON object (prompt `grid-v2`; a marker on the sky may be answered
 `"sky"`). The 256 samples become a dense map by bilinear interpolation of the grid; a missing cell (`"sky"` or an
@@ -843,7 +843,7 @@ where they run out of memory; only GenCeption-Pose is not evaluated on SLAM.
 github.com/MIT-SPARK/VGGT-SLAM). They chunk a recording internally (overlapping
 chunks or SL(4) submaps, aligned and loop-closed with SALAD retrieval), so they
 have no frame budget, and they take part in the SLAM track only
-(`MethodSpec.tasks`). `scripts/inference/long_sequence_slam.py` runs each one
+(`MethodSpec.tasks`). `spatialarena/models/long_sequence_slam.py` runs each one
 unmodified, with its published settings, in `si_bench`. VGGT-SLAM returns poses for its
 keyframes only, which the SLAM evaluator reports as completeness. Their weights
 (VGGT-1B, Pi3, SALAD, DINOv2 ViT-B/14) are in
@@ -962,7 +962,7 @@ This matrix mirrors `depth_prediction_evaluator.py::resolve_depth_config` (the d
 
 ### Frame Selection
 
-Every `full-depth` and `full-pose` case is capped at `BENCHMARK_MAX_INPUT_FRAMES=100` (set by `run_method_case_list.sh` for both suites, matching DA3-BENCH's `max_frames: 100`). Scenes with more than 100 images use a fixed-seed (`42`) random subset that is re-sorted into canonical order (`scripts/inference/adapter_utils.py::resolve_capped_image_indices`). All `full-depth`/`full-pose` case lists use `interval=1`. A dataset can set its own cap (`DatasetSpec.max_input_frames` in `spatialarena/eval/dataset_registry.py`, applied per case to both `BENCHMARK_MAX_INPUT_FRAMES` and `MAX_IMAGES_PER_RUN`): SpatialArena's VideoDepth clips (132-1,021 frames) are fed and scored whole, and its MVRecon and SfM scenes are capped at 300 images. The whole subset goes through one forward pass, so a scene's predictions share one coordinate frame. MonoDepth is not capped (every image is scored; see below). SLAM (`full-slam`) is the other exception: each case is a whole recording at its range track's stride with no cap and no subsampling, and a method only runs the tracks whose longest sequence fits its H200 single-pass budget (`docs/benchmark/slam_protocol.md`).
+Every `full-depth` and `full-pose` case is capped at `BENCHMARK_MAX_INPUT_FRAMES=100` (set by `run_method_case_list.sh` for both suites, matching DA3-BENCH's `max_frames: 100`). Scenes with more than 100 images use a fixed-seed (`42`) random subset that is re-sorted into canonical order (`spatialarena/models/utils.py::resolve_capped_image_indices`). All `full-depth`/`full-pose` case lists use `interval=1`. A dataset can set its own cap (`DatasetSpec.max_input_frames` in `spatialarena/eval/dataset_registry.py`, applied per case to both `BENCHMARK_MAX_INPUT_FRAMES` and `MAX_IMAGES_PER_RUN`): SpatialArena's VideoDepth clips (132-1,021 frames) are fed and scored whole, and its MVRecon and SfM scenes are capped at 300 images. The whole subset goes through one forward pass, so a scene's predictions share one coordinate frame. MonoDepth is not capped (every image is scored; see below). SLAM (`full-slam`) is the other exception: each case is a whole recording at its range track's stride with no cap and no subsampling, and a method only runs the tracks whose longest sequence fits its H200 single-pass budget (`docs/benchmark/slam_protocol.md`).
 
 **MonoDepth is single-view.** For a MonoDepth case the engine exports `BENCHMARK_SINGLE_VIEW=1`
 (`run_method_case_list.sh`), and every image is predicted on its own, never as one view of a multi-view batch
@@ -1662,7 +1662,7 @@ Verified directly against the current evaluator code, not cached reports.
 
 Per-scene evaluator outputs retain the resolved protocol fields, including alignment mode, GT scale, prediction scale, min/max valid GT depth, and prediction clipping. Summary tables should report dataset-level weighted averages, not sampled smoke-test numbers. Sampled DA3/VGGT jobs are useful for implementation checks, but their metrics should stay in experiment reports or temporary summaries rather than this document.
 
-Runtime is reported alongside, not ranked. Every adapter's `metrics.json` carries standard runtime keys written by `scripts/inference/adapter_utils.py`: adapters call `mark_model_loaded()` once the model is on the GPU, which starts the timer and resets the CUDA peak-memory counter, so `inference_seconds` and `peak_gpu_memory_mib` cover inference only (the resident weights are still counted in the peak) and `model_load_seconds` covers everything before it; `runtime_scope` is `after_model_load`, or `adapter_started_at` for an adapter that never calls it. The evaluators copy these into each scene result as `runtime` (`spatialarena/eval/prediction_artifacts.py::read_adapter_runtime`), and `scripts/test/summarize_benchmark_reports.py` adds a per-method/dataset runtime table (mean inference seconds, seconds per input image, mean and max peak GPU memory). Predictions written before this instrumentation only have each adapter's own `inference time` / `Peak GPU Memory`, whose scope differs per adapter; they are labelled `legacy` and must not be compared with `after_model_load` rows. COME and external-command adapters run the model in a child process, so their peak GPU memory is empty.
+Runtime is reported alongside, not ranked. Every adapter's `metrics.json` carries standard runtime keys written by `spatialarena/models/utils.py`: adapters call `mark_model_loaded()` once the model is on the GPU, which starts the timer and resets the CUDA peak-memory counter, so `inference_seconds` and `peak_gpu_memory_mib` cover inference only (the resident weights are still counted in the peak) and `model_load_seconds` covers everything before it; `runtime_scope` is `after_model_load`, or `adapter_started_at` for an adapter that never calls it. The evaluators copy these into each scene result as `runtime` (`spatialarena/eval/prediction_artifacts.py::read_adapter_runtime`), and `scripts/test/summarize_benchmark_reports.py` adds a per-method/dataset runtime table (mean inference seconds, seconds per input image, mean and max peak GPU memory). Predictions written before this instrumentation only have each adapter's own `inference time` / `Peak GPU Memory`, whose scope differs per adapter; they are labelled `legacy` and must not be compared with `after_model_load` rows. COME and external-command adapters run the model in a child process, so their peak GPU memory is empty.
 
 ### Simulation contract
 

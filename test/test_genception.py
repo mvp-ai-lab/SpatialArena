@@ -11,19 +11,19 @@ from __future__ import annotations
 import numpy as np
 import pytest
 from PIL import Image
-from scripts.inference.genception import (
+from spatialarena.models.genception import (
     GENCEPTION_HEIGHT,
     GENCEPTION_NUM_FRAMES,
     GENCEPTION_WIDTH,
-    _cover_crop_frame,
-    _export_clip_depths,
-    _float_output,
-    _intrinsics_on_originals,
-    _load_video,
-    _pad_to_81,
-    _resize_to_original,
-    _select_input_frame_indices,
-    _select_output_frame_indices,
+    cover_crop_frame as _cover_crop_frame,
+    export_clip_depths,
+    float_output as _float_output,
+    intrinsics_on_originals as _intrinsics_on_originals,
+    load_video as _load_video,
+    pad_to_81 as _pad_to_81,
+    resize_to_original as _resize_to_original,
+    select_input_frame_indices as _select_input_frame_indices,
+    select_output_frame_indices as _select_output_frame_indices,
 )
 from spatialarena.geometry.genception_raymap import (
     RAYMAP_HEIGHT,
@@ -70,22 +70,21 @@ class FakeDepthPipe:
             (len(video), GENCEPTION_HEIGHT, GENCEPTION_WIDTH)).copy()
 
 
-def test_the_depth_task_predicts_every_frame_in_81_frame_clips(
-        tmp_path, monkeypatch):
+def test_the_depth_task_predicts_every_frame_in_81_frame_clips(tmp_path):
     """100 frames -> clips of 81 and 19: all 100 depth maps exist, each under its own image name."""
-    import scripts.inference.genception as genception  # pylint: disable=import-outside-toplevel
-
     paths = []
     for index in range(100):
         path = tmp_path / f"{index:03d}.png"
         Image.new("RGB", (64, 48)).save(path)
         paths.append(str(path))
     exported = {}
-    monkeypatch.setattr(
-        genception, "export_depth_predictions", lambda output_path, names,
-        depths: exported.update({names[0]: depths[0]}))
     pipe = FakeDepthPipe()
-    _export_clip_depths(pipe, paths, tmp_path / "depth.npy", tmp_path / "out")
+    export_clip_depths(pipe,
+                       paths,
+                       tmp_path / "depth.npy",
+                       tmp_path / "out",
+                       export_depth=lambda output_path, names, depths: exported.
+                       update({names[0]: depths[0]}))
     assert pipe.calls == [81, 19]
     assert sorted(exported) == paths
     assert exported[paths[0]].shape == (48, 64) and exported[paths[80]][
@@ -293,3 +292,27 @@ def test_decode_rejects_bad_input():
                                  solver="procrustes")
     with pytest.raises(ValueError, match="smaller"):
         raymap_masks(240, 416)
+
+
+@pytest.mark.parametrize("method,pose", [("GENCEPTION_DEPTH", False),
+                                         ("GENCEPTION_POSE", True)])
+def test_command_line_has_no_task_selector(method, pose, monkeypatch, tmp_path):
+    """The method picks the task; --ckpt_path and the env give the paths."""
+    from spatialarena.models import registry  # pylint: disable=import-outside-toplevel
+
+    monkeypatch.setenv("GENCEPTION_CKPT_DIR", str(tmp_path / "ckpt"))
+    monkeypatch.delenv("GENCEPTION_EMBEDDINGS_DIR", raising=False)
+    monkeypatch.setenv("GENCEPTION_MODEL_SIZE", "1.3b")
+    model_cls = registry.get_model(method)
+    parser = model_cls.build_parser(method)
+    options = parser._option_string_actions
+    for flag in ("--task", "--ckpt_dir", "--resolution", "--max_points",
+                 "--spatial_policy"):
+        assert flag not in options
+    assert ("--pose_solver" in options) == pose
+    model = model_cls.from_argv(["--data_path", "d", "--output_path", "o"],
+                                method)
+    assert model.task == ("pose" if pose else "depth")
+    assert model.args.ckpt_path == str(tmp_path / "ckpt")
+    assert model.args.model_size == "1.3b"
+    assert model.prompt_embeddings_dir == tmp_path / "ckpt" / "prompt_embeddings"
