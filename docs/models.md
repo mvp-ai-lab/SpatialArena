@@ -86,13 +86,12 @@ The **method name selects the model and its variant**: `run_model.py --model DA3
 fields such as Pi3's `--pixel_limit`. A model without a MethodSpec falls back to its `default_*` class attributes.
 `--depth_conf_thresh` is unset by default and overrides `--conf_thresh` when given.
 
-Run a model through the generic entry point, or through its own script in `scripts/inference/` (the same
-command line; a script that serves several methods, e.g. `moge.py`, takes `--model` too):
+Run a model through the one entry point; `--model` takes the method name or alias:
 
 ```bash
 python scripts/inference/run_model.py --model VGGT --data_path SCENE --output_path OUT --export_depth
 python scripts/inference/run_model.py --model DA3-G --help
-python scripts/inference/moge.py --model MOGE2 --data_path SCENE --output_path OUT --export_depth --depth_only
+python scripts/inference/run_model.py --model MOGE2 --data_path SCENE --output_path OUT --export_depth --depth_only
 ```
 
 The evaluation engine (`spatialarena/templates/_engine/run_method_case_list.sh`) runs every method the same way,
@@ -173,12 +172,10 @@ Every method in `spatialarena/methods.py` runs on `BaseModel`; `models.list_mode
 | SLAM | `slam` (family base), `streaming_slam`, `long_sequence_slam`, `slam_depth` | Whole sequences: `run()` only, no `predict()`. |
 
 Methods whose official pipeline is a whole-scene or whole-sequence program (the SLAM systems, the video models, the
-subprocess-based ones) override `run()` and keep their own command line; the others use the base pipeline. The
-`scripts/inference/*.py` entry points keep their names and command lines, so the engine calls them unchanged; a few
-(`single_image_depth`, `point_query_depth_adapter`, `openrouter_vlm_depth`, `slam_depth_export`,
-`mapanything_dense_wrapper`, `adapter_utils`) remain as aliases of the new modules for code that imports them.
-`fixed_input_launcher.py` and `long_sequence_phase_launcher.py` stay scripts: they run inside a method's own
-interpreter.
+subprocess-based ones) override `run()` and keep their own command line; the others use the base pipeline. Every
+method runs through `scripts/inference/run_model.py`. `scripts/inference/adapter_utils.py` is an alias of
+`spatialarena.models.utils` for the scripts that import it by that name, and `fixed_input_launcher.py` and
+`long_sequence_phase_launcher.py` stay scripts: they run inside a method's own interpreter.
 
 Each migration was checked against the pre-refactor adapter on identical inputs with stand-in method code, output file
 by output file. `scripts/test/compare_prediction_runs.py` compares a rerun on real data with released predictions and

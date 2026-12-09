@@ -205,37 +205,6 @@ def infer_amb3r(model, model_input, device, keep_intermediate=False):
     return extrinsic, intrinsic, pose, depth, world_points, confidence, colors
 
 
-def run_amb3r(model,
-              image_paths,
-              args,
-              device,
-              run_name="",
-              keep_intermediate=False):
-    """Preprocesses and runs AMB3R on images in one call.
-
-    Args:
-        model: The AMB3R network.
-        image_paths: Source images.
-        args: The parsed options.
-        device: "cuda" or "cpu".
-        run_name: Suffix of the scratch directory.
-        keep_intermediate: Keep the scratch image directory.
-
-    Returns:
-        An (extrinsic, intrinsic, pose, depth, world_points, confidence,
-        colors, transforms) tuple.
-    """
-    model_input, transforms = preprocess_amb3r(image_paths,
-                                               args=args,
-                                               device=device,
-                                               run_name=run_name)
-    outputs = infer_amb3r(model,
-                          model_input,
-                          device,
-                          keep_intermediate=keep_intermediate)
-    return (*outputs, transforms)
-
-
 def run_name_of(batch_index):
     """Returns the scratch suffix of a depth-only batch ("" for none)."""
     if batch_index is None:

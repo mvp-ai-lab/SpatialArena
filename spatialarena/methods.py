@@ -3,11 +3,11 @@
 """Benchmark method and modality-track registry.
 
 This is the single source of truth for supported method names, aliases,
-adapter scripts, default checkpoint/code-path variables, and valid
-input-modality tracks. Native adapters are implemented in
-`scripts/inference`. Methods without native adapters can still be
-benchmarked through `external_command_adapter.py` when a method-specific
-command template is provided via environment variable.
+model modules, default checkpoint/code-path variables, and valid
+input-modality tracks. Native methods are models in `spatialarena.models`,
+run by `scripts/inference/run_model.py`. Methods without a native model can
+still be benchmarked through `external_command_adapter.py` when a
+method-specific command template is provided via environment variable.
 
 Promoted from `scripts/test/benchmark_methods.py` so it is importable as
 `spatialarena.methods` (e.g. by `BenchmarkEvaluator`).
@@ -50,7 +50,8 @@ class MethodSpec:
 
     Attributes:
         name: Canonical method name.
-        adapter: Adapter script under scripts/inference.
+        adapter: The model's module under spatialarena/models
+            (run_model.py for a plugin model).
         code_env: Environment variable that points at the method code.
         code_default: Default method code path.
         ckpt_env: Environment variable that points at the checkpoint.
@@ -91,7 +92,7 @@ class MethodSpec:
     # Tasks the method takes part in; empty means every task. The long-sequence
     # SLAM systems are SLAM-only.
     tasks: tuple[str, ...] = ()
-    # Point-query VLMs (scripts/inference/point_query_depth_adapter.py): query
+    # Point-query VLMs (spatialarena/models/point_query.py): query
     # points per image axis, so a dense map is interpolated from
     # point_grid_size**2 scalar answers. 0: not a point-query method (the
     # adapter's default, the image centre only, which yields a constant map).
@@ -223,7 +224,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
         name="VGGT",
         adapter="vggt.py",
         code_env="VGGT_CODE_PATH",
-        code_default="$METHOD_CODE_ROOT/RobustVGGT",
+        code_default="$METHOD_CODE_ROOT/vggt",
         ckpt_env="VGGT_CKPT_PATH",
         ckpt_default=(f"{SPATIALARENA_ROOT}/benchmarks/"
                       "_checkpoints/local/vggt/vggt.pt"),
@@ -300,7 +301,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
         name="FASTVGGT",
         adapter="fastvggt.py",
         code_env="FASTVGGT_CODE_PATH",
-        code_default="$METHOD_CODE_ROOT/RobustVGGT",
+        code_default="$METHOD_CODE_ROOT/FastVGGT",
         ckpt_env="FASTVGGT_CKPT_PATH",
         ckpt_default=(
             f"{SPATIALARENA_ROOT}/benchmarks/_checkpoints/local/fastvggt/"
@@ -493,7 +494,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
     ),
     MethodSpec(
         name="POW3R",
-        adapter="pow3r.py",
+        adapter="mapanything_wrappers.py",
         code_env="POW3R_CODE_PATH",
         code_default="$METHOD_CODE_ROOT/pow3r",
         ckpt_env="POW3R_CKPT_PATH",
@@ -511,7 +512,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
     ),
     MethodSpec(
         name="DUST3R",
-        adapter="dust3r.py",
+        adapter="mapanything_wrappers.py",
         code_env="DUST3R_CODE_PATH",
         code_default="$METHOD_CODE_ROOT/dust3r",
         ckpt_env="DUST3R_CKPT_PATH",
@@ -528,7 +529,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
     ),
     MethodSpec(
         name="MAST3R",
-        adapter="mast3r.py",
+        adapter="mapanything_wrappers.py",
         code_env="MAST3R_CODE_PATH",
         code_default="$METHOD_CODE_ROOT/mast3r",
         ckpt_env="MAST3R_CKPT_PATH",
@@ -546,7 +547,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
     ),
     MethodSpec(
         name="ROBUSTVGGT",
-        adapter="robustvggt.py",
+        adapter="vggt.py",
         code_env="ROBUSTVGGT_CODE_PATH",
         code_default="$METHOD_CODE_ROOT/RobustVGGT",
         ckpt_env="ROBUSTVGGT_CKPT_PATH",
@@ -579,7 +580,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
     ),
     MethodSpec(
         name="VLM3",
-        adapter="vlm3.py",
+        adapter="point_query.py",
         code_env="VLM3_CODE_PATH",
         code_default="$METHOD_CODE_ROOT/VLM3",
         ckpt_env="VLM3_CKPT_PATH",
@@ -606,7 +607,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
     ),
     MethodSpec(
         name="DEPTHLM",
-        adapter="depthlm.py",
+        adapter="point_query.py",
         code_env="DEPTHLM_CODE_PATH",
         code_default="$METHOD_CODE_ROOT/DepthLM_Official",
         ckpt_env="DEPTHLM_CKPT_PATH",
@@ -636,7 +637,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
     ),
     MethodSpec(
         name="SENSENOVA_VISION",
-        adapter="sensenova_vision_depth.py",
+        adapter="sensenova_vision.py",
         code_env="SENSENOVA_VISION_CODE_PATH",
         code_default="$METHOD_CODE_ROOT/SenseNova-Vision",
         ckpt_env="SENSENOVA_VISION_CKPT_PATH",
@@ -659,7 +660,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
     ),
     MethodSpec(
         name="QWEN3_VL",
-        adapter="qwen3_vl.py",
+        adapter="point_query.py",
         code_env="QWEN3_VL_CODE_PATH",
         code_default="$METHOD_CODE_ROOT/qwen3-vl",
         ckpt_env="QWEN3_VL_CKPT_PATH",
@@ -684,7 +685,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
     *(
         MethodSpec(
             name=name,
-            adapter="openrouter_vlm_depth.py",
+            adapter="openrouter_vlm.py",
             # No local code or weights: the "checkpoint" is the OpenRouter model
             # slug.
             code_env="OPENROUTER_CODE_PATH",
@@ -706,7 +707,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
                 f"Commercial VLM via OpenRouter ({slug}); one call per image "
                 "(clean + marked photo) returns metric depths for a 16x16 "
                 "numbered marker grid, interpolated to a dense map "
-                "(scripts/inference/openrouter_vlm_depth.py). Needs "
+                "(spatialarena/models/openrouter_vlm.py). Needs "
                 "OPENROUTER_API_KEY or OPENROUTER_API_KEY_FILE."),
         ) for name, slug, aliases in (
             ("CLAUDE_OPUS_5_5", "anthropic/claude-opus-5.5",
@@ -777,7 +778,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
             "temporally smoothed poses (GENCEPTION_RAW_POSES=1 for raw)."),
     ),
     # Official single-image MonoDepth baselines
-    # (scripts/inference/single_image_depth.py): each predicts one RGB at a
+    # (spatialarena/models/single_image.py): each predicts one RGB at a
     # time, on the image's own grid, with the method's own internal resizing
     # (input_resolution 0: not set by us).
     MethodSpec(
@@ -1003,11 +1004,11 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
         tasks=("SLAM",),
         resolution_source=("VGGT-Long base_config.yaml (VGGT-1B "
                            "preprocessing, 518 px)."),
-        notes=(
-            "Long-sequence system run unmodified through "
-            "scripts/inference/long_sequence_slam.py; chunks internally, so it "
-            "has no single-pass frame budget. SLAM track only. VGGT-1B "
-            "backbone, chunk 60 / overlap 30, SALAD loop closure."),
+        notes=
+        ("Long-sequence system run unmodified through "
+         "spatialarena/models/long_sequence_slam.py; chunks internally, so it "
+         "has no single-pass frame budget. SLAM track only. VGGT-1B "
+         "backbone, chunk 60 / overlap 30, SALAD loop closure."),
     ),
     MethodSpec(
         name="PI_LONG",
@@ -1020,11 +1021,11 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
         input_resolution=504,
         image_load_resolution=504,
         resolution_source="Pi-Long base_config.yaml (image_width 504).",
-        notes=(
-            "Long-sequence system run unmodified through "
-            "scripts/inference/long_sequence_slam.py; chunks internally, so it "
-            "has no single-pass frame budget. SLAM track only. Pi3 backbone, "
-            "SALAD loop closure."),
+        notes=
+        ("Long-sequence system run unmodified through "
+         "spatialarena/models/long_sequence_slam.py; chunks internally, so it "
+         "has no single-pass frame budget. SLAM track only. Pi3 backbone, "
+         "SALAD loop closure."),
     ),
     MethodSpec(
         name="VGGT_SLAM",
@@ -1035,13 +1036,13 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
         aliases=("VGGT-SLAM",),
         tasks=("SLAM",),
         resolution_source="VGGT-SLAM main.py (VGGT-1B preprocessing, 518 px).",
-        notes=(
-            "Long-sequence system run unmodified through "
-            "scripts/inference/long_sequence_slam.py; chunks internally, so it "
-            "has no single-pass frame budget. SLAM track only. SL(4) submap "
-            "optimization with loop closure, run with its evals/eval_tum.sh "
-            "settings; keyframe-based, so it returns poses for a subset of the "
-            "input frames (reported as completeness)."),
+        notes=
+        ("Long-sequence system run unmodified through "
+         "spatialarena/models/long_sequence_slam.py; chunks internally, so it "
+         "has no single-pass frame budget. SLAM track only. SL(4) submap "
+         "optimization with loop closure, run with its evals/eval_tum.sh "
+         "settings; keyframe-based, so it returns poses for a subset of the "
+         "input frames (reported as completeness)."),
     ),
     MethodSpec(
         name="LOGER",
@@ -1059,7 +1060,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
                            "crop, aligned to 14."),
         notes=(
             "Streaming / long-context method run through "
-            "scripts/inference/streaming_slam.py with its own released code "
+            "spatialarena/models/streaming_slam.py with its own released code "
             "and evaluation settings; SLAM track only. Pi3-based chunked model "
             "with TTT + sliding-window memory; checkpoint LoGeR, window 64 / "
             "overlap 3 (eval/eval.md TUM setting). The public code is a "
@@ -1079,7 +1080,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
         resolution_source="ZipMap load_and_preprocess_images (518, crop).",
         notes=(
             "Streaming / long-context method run through "
-            "scripts/inference/streaming_slam.py with its own released code "
+            "spatialarena/models/streaming_slam.py with its own released code "
             "and evaluation settings; SLAM track only. VGGT-based linear-time "
             "TTT model; main offline checkpoint checkpoint_aff_inv.pt, one "
             "bidirectional pass per sequence."),
@@ -1099,7 +1100,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
          "(574x434 at 640x480)."),
         notes=(
             "Streaming / long-context method run through "
-            "scripts/inference/streaming_slam.py with its own released code "
+            "spatialarena/models/streaming_slam.py with its own released code "
             "and evaluation settings; SLAM track only. Streaming geometric "
             "context transformer (paged KV cache); lingbot-map.pt with its own "
             "benchmark settings (8 scale frames, KV window 64, keyframe "
@@ -1120,7 +1121,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
         resolution_source="R3 demo.py --size 504 (default).",
         notes=(
             "Streaming / long-context method run through "
-            "scripts/inference/streaming_slam.py with its own released code "
+            "spatialarena/models/streaming_slam.py with its own released code "
             "and evaluation settings; SLAM track only. DA3-based relative-pose "
             "regression with a keyframe bank; paper checkpoint r3.safetensors "
             "with the indoor preset demo.py --mode local (dynamic KV cache, no "
@@ -1141,7 +1142,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
             "crop)."),
         notes=(
             "Streaming / long-context method run through "
-            "scripts/inference/streaming_slam.py with its own released code "
+            "spatialarena/models/streaming_slam.py with its own released code "
             "and evaluation settings; SLAM track only. VGGT-based chunked TTT "
             "model; release config (block 60, overlap 30, DINO-SALAD loop "
             "closure), single GPU. Released as inference only (no evaluation "
@@ -1164,7 +1165,7 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
             "crop)."),
         notes=(
             "Streaming / long-context method run through "
-            "scripts/inference/streaming_slam.py with its own released code "
+            "spatialarena/models/streaming_slam.py with its own released code "
             "and evaluation settings; SLAM track only. Pi3-based streaming "
             "model with a fixed 12-frame local window and relative-pose "
             "chaining; its loop-closure backend on, as by default (DINO-SALAD "

@@ -17,9 +17,8 @@ metrics.json, and --max_cost_usd stops a run before it exceeds its budget.
 The API key is read from OPENROUTER_API_KEY or from the file named by
 OPENROUTER_API_KEY_FILE; it is never written to any output.
 
-scripts/inference/openrouter_vlm_depth.py is an alias of this module, so the
-module-level helpers (`post_json`, ...) are the ones the models call and can
-be replaced there.
+The models call the module-level helpers (`post_json`, ...), so they can
+be replaced here.
 """
 
 from __future__ import annotations
@@ -91,7 +90,7 @@ DESCRIPTION = """Query commercial VLMs through OpenRouter for MonoDepth and
 export dense benchmark depth maps.
 
 API VLMs return depth as text, like the local point-query baselines
-(``point_query_depth_adapter.py``), but each request re-sends the whole image,
+(``point_query.py``), but each request re-sends the whole image,
 so one call per queried pixel would multiply the cost by the grid size. This
 adapter instead draws an ``N x N`` grid of numbered markers on the image, asks
 for every marker's metric depth in a single call as a JSON object, and

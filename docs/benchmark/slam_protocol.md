@@ -56,7 +56,7 @@ KITTI Odometry at every frame (stride 1): up to 3,840, 18,846 and 4,661 frames; 
   only methods that ran every sequence are ranked. The bound grows from short to long, so **every long-range method
   is also evaluated on the short-range track**.
 - **Long-sequence SLAM systems** (VGGT-Long, Pi-Long, VGGT-SLAM) chunk internally and have no budget, so they are in
-  both tracks. They run unmodified with their published settings (`scripts/inference/long_sequence_slam.py`).
+  both tracks. They run unmodified with their published settings (`spatialarena/models/long_sequence_slam.py`).
 - **Tracks:** `rgb` and `rgb_depth` (sensor depth as the prior), both scored after Sim(3) alignment. The
   long-sequence systems take RGB only.
 

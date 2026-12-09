@@ -72,9 +72,10 @@ def run_fastvggt(model, image_paths, args, device, images=None):
     if images is None:
         images = _load_resized_images(image_paths, args.resolution)
     utils.record_model_input(images.shape[-1], images.shape[-2])
-    if hasattr(model, "update_patch_dimensions"):
-        model.update_patch_dimensions(images.shape[-1] // 14,
-                                      images.shape[-2] // 14)
+    # FastVGGT's merging attention needs the token grid of this input (load
+    # checked the method exists).
+    model.update_patch_dimensions(images.shape[-1] // 14,
+                                  images.shape[-2] // 14)
     images = images.to(device)
 
     forward_kwargs = {}
@@ -82,8 +83,17 @@ def run_fastvggt(model, image_paths, args, device, images=None):
         forward_kwargs["image_paths"] = [
             pathlib.Path(path).name for path in image_paths
         ]
-    with torch.no_grad(), _autocast(device):
-        predictions = model(images, **forward_kwargs)
+    # FastVGGT merges the tokens of frames 2..S into frame 1's, so a one-frame
+    # input has nothing to merge (its merge step fails on it); run that call
+    # with merging off, FastVGGT's own `merging=None` (MonoDepth's case).
+    merging = model.aggregator.merging
+    if images.shape[-4] < 2:
+        model.aggregator.merging = None
+    try:
+        with torch.no_grad(), _autocast(device):
+            predictions = model(images, **forward_kwargs)
+    finally:
+        model.aggregator.merging = merging
     if isinstance(predictions, tuple):
         predictions = predictions[0]
 
@@ -116,7 +126,8 @@ class FastVGGT(base.BaseModel):
             "--merging",
             type=int,
             default=0,
-            help="FastVGGT's `merging` (token merging) setting.")
+            help="FastVGGT's `merging`: the aggregator block where token "
+            "merging starts (0 = from the first block).")
         parser.add_argument("--merge_ratio",
                             type=float,
                             default=0.9,
@@ -127,16 +138,17 @@ class FastVGGT(base.BaseModel):
         import torch
         from vggt.models import vggt as vggt_net
 
-        # Pass only the options this version of the fork accepts.
+        # Only FastVGGT's own fork has token merging; with any other vggt the
+        # method would silently be plain VGGT.
         parameters = inspect.signature(vggt_net.VGGT).parameters
-        init_kwargs = {}
-        if "merging" in parameters:
-            init_kwargs["merging"] = self.args.merging
-        if "merge_ratio" in parameters:
-            init_kwargs["merge_ratio"] = self.args.merge_ratio
-        if "vis_attn_map" in parameters:
-            init_kwargs["vis_attn_map"] = False
-        model = vggt_net.VGGT(**init_kwargs)
+        if (not {"merging", "merge_ratio"} <= set(parameters) or
+                not hasattr(vggt_net.VGGT, "update_patch_dimensions")):
+            raise RuntimeError(
+                "FASTVGGT needs FastVGGT's fork of vggt (VGGT(merging=..., merge_ratio=...) and update_patch_dimensions); the vggt loaded from {} is not it. Set FASTVGGT_CODE_PATH to the FastVGGT clone (github.com/mystorm16/FastVGGT)."
+                .format(inspect.getsourcefile(vggt_net.VGGT)))
+        model = vggt_net.VGGT(merging=self.args.merging,
+                              merge_ratio=self.args.merge_ratio,
+                              vis_attn_map=False)
 
         ckpt_path = pathlib.Path(self.args.ckpt_path).expanduser()
         if ckpt_path.is_file():

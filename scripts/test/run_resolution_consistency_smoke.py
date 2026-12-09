@@ -82,7 +82,7 @@ EXCLUDED_METHODS = {
 # fail any off-grid output themselves, and real runs are checked with
 # scripts/test/check_prediction_resolution.py.
 EXCLUDED_METHODS.update({
-    name: ("CUDA-only official depth adapter (single_image_depth.py / "
+    name: ("CUDA-only official depth adapter (single_image.py / "
            "dvd.py); see check_prediction_resolution.py")
     for name in ("MOGE", "MOGE2", "MOGE3", "MARIGOLD", "MARIGOLD_V1_1",
                  "LOTUS_D", "DEPTH_PRO", "UNIDEPTH_V2", "INFINIDEPTH", "DVD")
@@ -467,11 +467,9 @@ def main() -> None:
             })
             continue
         for track in spec.tracks:
-            key = (spec.adapter, track)
-            # Many *_DEPTH/_POSE GENCEPTION-style specs and MonoDepth/VideoDepth
-            # duplicates share one adapter+track; the adapter code path is
-            # identical regardless of which task/spec invoked it, so run it
-            # once.
+            key = (models.get_model(spec.name).__qualname__, track)
+            # Variants of one model class (DA3-L/-G/-NGL) share its code
+            # path, so it runs once per class and track.
             if key in seen_pairs:
                 continue
             seen_pairs.add(key)

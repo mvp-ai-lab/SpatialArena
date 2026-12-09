@@ -18,10 +18,6 @@ the method name picks the variant and its MethodSpec the defaults of
 no --resolution, --spatial_policy or dense-point options; --seed (default
 42) seeds the method's RNG, and every image is its own call (BaseModel's
 --max_images_per_run does not batch or cap them).
-
-scripts/inference/single_image_depth.py is an alias of this module, so the
-function API (`select_images`, `run_single_image_depth`,
-`resolve_checkpoint_file`, `load_rgb`, ...) stays available to the scripts.
 """
 
 from __future__ import annotations
@@ -35,8 +31,6 @@ from PIL import Image
 
 from spatialarena.models import base
 from spatialarena.models import utils
-
-Predictor = Callable[[np.ndarray], "tuple[np.ndarray, np.ndarray | None]"]
 
 
 def select_images(args: argparse.Namespace) -> list[str] | None:
@@ -165,28 +159,6 @@ def predict_and_export(
         depth_only=True,
         metrics_extra=metrics,
     )
-
-
-def run_single_image_depth(
-    args: argparse.Namespace,
-    image_paths: list[str],
-    predict: Predictor,
-    *,
-    metrics_extra: dict[str, Any] | None = None,
-) -> None:
-    """Predicts each image on its own and exports depth on its source grid.
-
-    Args:
-        args: The parsed options.
-        image_paths: The images.
-        predict: rgb -> (depth, raw disparity or None), both on the image's
-            own grid.
-        metrics_extra: The method's own metrics.json fields.
-    """
-    predict_and_export(args,
-                       image_paths,
-                       lambda _path, rgb: predict(rgb),
-                       metrics_extra=metrics_extra)
 
 
 class SingleImageDepthModel(base.BaseModel):

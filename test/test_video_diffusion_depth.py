@@ -14,8 +14,7 @@ from spatialarena.task_track_matrix import runnable_tracks
 # ---- video_diffusion_depth ---------------------------------------------------------------------------------
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts/inference"))
-from video_diffusion_depth import processing_size, restore_output
+from spatialarena.models.video_diffusion_depth import processing_size, restore_output
 
 
 def test_official_resolution_rounding():
@@ -68,8 +67,8 @@ def test_real_cli_dry_run_symlink_and_subset(tmp_path, method):
     env = dict(os.environ, BENCHMARK_MAX_INPUT_FRAMES="2")
     result = subprocess.run([
         sys.executable,
-        str(ROOT / "scripts/inference/video_diffusion_depth.py"), "--model",
-        method, "--data_path",
+        str(ROOT / "scripts/inference/run_model.py"), "--model", method,
+        "--data_path",
         str(scene), "--output_path",
         str(tmp_path / "out"), "--code_path",
         str(tmp_path), "--spatial_policy", "shared", "--export_depth",

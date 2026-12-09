@@ -130,7 +130,7 @@ class SenseNovaVision(base.BaseModel):
         # is a pure resize -- no crop, no pad -- so restoring this generated
         # depth map back to the image's true source resolution is the
         # plain-resize degenerate case restore_prediction already handles
-        # (same as depthvlm.py/point_query_depth_adapter.py).
+        # (same as depthvlm.py/point_query.py).
         transform = utils.SpatialTransform(source_wh=inputs.extra["source_wh"],
                                            resized_wh=output_image.size)
         restored = utils.restore_prediction(depth, transform)

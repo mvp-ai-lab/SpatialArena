@@ -151,7 +151,7 @@ Query coverage alone is not evidence that all frames were scored successfully.
 
 ## Video diffusion baselines: DepthCrafter and ChronoDepth
 
-Both RGB-only methods use `scripts/inference/video_diffusion_depth.py` with the
+Both RGB-only methods use `spatialarena/models/video_diffusion_depth.py` with the
 upstream pipelines, not MP4 subprocesses. The adapter reads precisely the frames
 selected by the benchmark, preserves canonical names (including symlinks), and restores
 numeric predictions to the source image grid. It rejects missing frames,

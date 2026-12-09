@@ -142,7 +142,7 @@ the aspect ratio and add blank borders instead.
 
 **Official single-image MonoDepth baselines and DVD: the method's own resize, checked on the way out.**
 These run their upstream inference code unmodified and never see a benchmark resize; each returns
-depth on the input image's grid, and `scripts/inference/single_image_depth.py` fails the case if a
+depth on the input image's grid, and `spatialarena/models/single_image.py` fails the case if a
 prediction's shape is not exactly the source image's (H, W) -- nothing is resized afterwards.
 - **MOGE / MOGE2 / MOGE3**: `MoGeModel.infer(resolution_level=9)` sizes its own token grid from the
   image's aspect ratio and returns depth at the input resolution.
@@ -161,7 +161,7 @@ prediction's shape is not exactly the source image's (H, W) -- nothing is resize
 - **DVD** (VideoDepth): the official training-scale resize (`plan_spatial_transform(method="dvd")`:
   at least 640x480, each side rounded up to 16, no crop or pad); the stitched disparity is restored
   to the source grid with `restore_prediction` before inversion.
-- **DEPTHCRAFTER / CHRONODEPTH** (VideoDepth, `scripts/inference/video_diffusion_depth.py`): the
+- **DEPTHCRAFTER / CHRONODEPTH** (VideoDepth, `spatialarena/models/video_diffusion_depth.py`): the
   official open-video preprocessing -- each side rounded to 64, long edge at most 1024 -- applied to
   every frame of the sequence (frames must share one source size); the prediction is resized
   bilinearly back to the source grid. See `docs/benchmark/depth_methods.md`.

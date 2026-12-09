@@ -18,9 +18,10 @@ This file applies to the full repository unless a more specific `AGENTS.md` is a
 - `spatialarena/models/`: inference models on one base class (`BaseModel`: shared preprocessing, restoration,
   export and metrics), their registry for built-in and external models, and the shared helpers (`utils.py`).
   See `docs/models.md`.
-- `scripts/inference/`: the engine's command-line entry points of `spatialarena.models` (one per adapter), aliases
-  kept for importers (`adapter_utils` is `spatialarena.models.utils`), and the launchers that run inside a method's
-  own interpreter (`fixed_input_launcher.py`, `long_sequence_phase_launcher.py`).
+- `scripts/inference/`: the engine's entry point of `spatialarena.models` (`run_model.py`), the alias
+  `adapter_utils` (`spatialarena.models.utils`), the MonoDepth size-group planner (`single_view_groups.py`), the custom
+  command adapter (`external_command_adapter.py`), and the launchers that run inside a method's own interpreter
+  (`fixed_input_launcher.py`, `long_sequence_phase_launcher.py`).
 - `scripts/preprocess/`: benchmark dataset materializers, layout normalizers and verifiers.
 - `scripts/download/`: benchmark dataset download scripts (wrapped by `spatialarena/download.py`).
 - `scripts/test/`: case lists, Slurm submission helpers, report summaries and smoke tests.

@@ -260,7 +260,9 @@ class IGGT(base.BaseModel):
             predictions["depth"].detach().float().cpu().numpy().squeeze(0))
         confidence = predictions.get("depth_conf")
         if confidence is not None:
-            confidence = confidence.detach().float().cpu().numpy().squeeze()
+            # Drop only the batch dim, as for depth: a bare squeeze() also drops N when a run has a single image
+            # (MonoDepth groups images by size, so one-image groups occur), leaving HxW.
+            confidence = confidence.detach().float().cpu().numpy().squeeze(0)
         return base.Prediction(
             depth=depths,
             confidence=confidence,

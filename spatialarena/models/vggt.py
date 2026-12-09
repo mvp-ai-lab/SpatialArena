@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Yu Chen. All rights reserved.
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""VGGT and RobustVGGT (VGGT's network from its own checkout and weights).
+"""VGGT and RobustVGGT (VGGT's network from its own checkout and weights;
+RobustVGGT adds its outlier-view rejection, see run_robust_vggt).
 
 --spatial_policy legacy (default): VGGT's own two-stage resize; the depth is
 exported with the square padding cropped off, not restored to the source
@@ -175,6 +176,11 @@ def run_vggt(model, images, device, single_view=False):
         extrinsic, intrinsic = pose_enc.pose_encoding_to_extri_intri(
             predictions["pose_enc"], batched_images.shape[-2:])
 
+    return _prediction_arrays(predictions, extrinsic, intrinsic, images)
+
+
+def _prediction_arrays(predictions, extrinsic, intrinsic, images):
+    """Returns run_vggt's numpy tuple for one sequence's outputs."""
     colors = images.detach().cpu().numpy() * 255.0
     colors = colors.clip(0, 255).astype(np.uint8).transpose(0, 2, 3, 1)
     return (
@@ -185,6 +191,157 @@ def run_vggt(model, images, device, single_view=False):
         _to_numpy(predictions["world_points"]),
         colors,
     )
+
+
+# RobustVGGT (cvlab-kaist/RobustVGGT robust_vggt.py) scores every view against
+# view 0 on the last global attention block and rejects the low scorers.
+ROBUST_LAYER = 23
+ROBUST_GLOBAL_FEATURE_START = 1024  # Global half of the 2048-wide tokens.
+
+
+def robust_view_scores(model, images, tokens, query, key, attn_weight,
+                       cos_weight):
+    """Scores each view's agreement with view 0, as RobustVGGT does.
+
+    The score mixes two cues from the last global block, each min-max
+    normalised over the views: how much attention view 0's patch queries pay
+    to the view's patches, and the mean cosine similarity of the view's patch
+    features to view 0's.
+
+    Args:
+        model: The VGGT network (RobustVGGT's checkout).
+        images: [N, 3, H, W] input tensor.
+        tokens: The aggregator's per-layer tokens, each [1, N, P, 2048].
+        query: That block's normed queries, [1, heads, N * P, D].
+        key: That block's normed keys, [1, heads, N * P, D].
+        attn_weight: Weight of the attention cue.
+        cos_weight: Weight of the cosine cue.
+
+    Returns:
+        A float32 numpy array of N combined scores.
+    """
+    # pylint: disable=import-outside-toplevel
+    import torch
+    import torch.nn.functional as F
+
+    num_views, height, width = (images.shape[0], images.shape[-2],
+                                images.shape[-1])
+    patch_size = model.aggregator.patch_size
+    start = model.aggregator.patch_start_idx
+    h_patches, w_patches = height // patch_size, width // patch_size
+    num_patches = h_patches * w_patches
+    tokens_per_view = start + num_patches
+
+    # Mean pairwise cosine similarity to view 0's patches; the mean of all
+    # pairwise dot products equals the dot product of the mean vectors.
+    features = tokens[ROBUST_LAYER][0, :, start:,
+                                    ROBUST_GLOBAL_FEATURE_START:].float()
+    features = F.normalize(features, p=2, dim=-1)
+    cos = features.mean(dim=1) @ features[0].mean(dim=0)
+
+    # View 0's patch queries attend over every token; average the softmax
+    # over heads (one at a time, to bound memory) and over the queries.
+    queries = query[0, :, start:start + num_patches].float()
+    keys = key[0].float()
+    scale = 1.0 / float(queries.shape[-1])**0.5
+    attention = torch.zeros(keys.shape[1], device=keys.device)
+    for head in range(queries.shape[0]):
+        logits = (queries[head] @ keys[head].T) * scale
+        attention += torch.softmax(logits, dim=-1).mean(dim=0)
+    attention /= queries.shape[0]
+
+    maps = torch.stack([
+        attention[view * tokens_per_view + start:view * tokens_per_view +
+                  start + num_patches].view(h_patches, w_patches)
+        for view in range(num_views)
+    ])
+    lowest, highest = maps.min(), maps.max()
+    spread = highest - lowest if highest > lowest else 1.0
+    upsampled = F.interpolate(maps[:, None],
+                              size=(height, width),
+                              mode="bilinear",
+                              align_corners=False)[:, 0]
+    attn = ((upsampled - lowest) / spread).mean(dim=(1, 2))
+
+    def unit_range(values):
+        return (values - values.min()) / (values.max() - values.min() + 1e-6)
+
+    scores = attn_weight * unit_range(attn) + cos_weight * unit_range(cos)
+    return scores.cpu().numpy().astype(np.float32)
+
+
+def run_robust_vggt(model, images, device, rej_thresh, attn_weight, cos_weight):
+    """Runs RobustVGGT: VGGT, outlier-view rejection, then VGGT on the rest.
+
+    View 0 is never rejected, so both passes put the world frame at its
+    camera. A rejected view keeps its first-pass outputs, so every input
+    view still gets a prediction (the official demo drops it).
+
+    Args:
+        model: The VGGT network from RobustVGGT's checkout, whose forward
+            returns (predictions, per-layer tokens).
+        images: [N, 3, H, W] tensor on `device`.
+        device: "cuda" or "cpu".
+        rej_thresh: Views scoring below this are rejected.
+        attn_weight: Weight of the attention cue.
+        cos_weight: Weight of the cosine cue.
+
+    Returns:
+        (run_vggt's tuple, rejected view indices).
+
+    Raises:
+        TypeError: The model does not return its tokens.
+    """
+    # pylint: disable=import-outside-toplevel
+    import torch
+    from vggt.utils import pose_enc
+
+    attn_module = model.aggregator.global_blocks[ROBUST_LAYER].attn
+    captured = {}
+    handles = [
+        attn_module.q_norm.register_forward_hook(
+            lambda _m, _i, out: captured.__setitem__("query", out.detach())),
+        attn_module.k_norm.register_forward_hook(
+            lambda _m, _i, out: captured.__setitem__("key", out.detach())),
+    ]
+    try:
+        with torch.no_grad(), _autocast(device):
+            outputs = model(images[None])
+    finally:
+        for handle in handles:
+            handle.remove()
+    if not (isinstance(outputs, tuple) and len(outputs) == 2):
+        raise TypeError("RobustVGGT needs its checkout's VGGT, which returns "
+                        "(predictions, tokens)")
+    predictions, tokens = outputs
+    with torch.no_grad():
+        scores = robust_view_scores(model, images, tokens, captured["query"],
+                                    captured["key"], attn_weight, cos_weight)
+    del tokens, captured
+    rejected = [
+        index for index in range(1, len(scores)) if scores[index] < rej_thresh
+    ]
+
+    with torch.no_grad(), _autocast(device):
+        extrinsic, intrinsic = pose_enc.pose_encoding_to_extri_intri(
+            predictions["pose_enc"], images.shape[-2:])
+    arrays = _prediction_arrays(predictions, extrinsic, intrinsic, images)
+    del predictions
+    if not rejected:
+        return arrays, rejected
+
+    survivors = [
+        index for index in range(images.shape[0]) if index not in rejected
+    ]
+    if device == "cuda":
+        torch.cuda.empty_cache()
+    second = run_vggt(model, images[survivors], device)
+    merged = []
+    for first_array, second_array in zip(arrays, second):
+        array = first_array.copy()
+        array[survivors] = second_array
+        merged.append(array)
+    return tuple(merged), rejected
 
 
 @registry.register_model
@@ -322,14 +479,62 @@ class VGGT(base.BaseModel):
 
 @registry.register_model
 class RobustVGGT(VGGT):
-    """RobustVGGT: VGGT's network and loader with RobustVGGT's weights."""
+    """RobustVGGT: VGGT's weights with training-free outlier-view rejection.
+
+    Multi-view calls run run_robust_vggt; single-view (MonoDepth) batches
+    have nothing to reject and run as VGGT.
+    """
 
     name = "ROBUSTVGGT"
-    description = "Run RobustVGGT through its VGGT-compatible network."
+    description = "Run VGGT with RobustVGGT's outlier-view rejection."
     code_path_env = "ROBUSTVGGT_CODE_PATH"
     ckpt_env = "ROBUSTVGGT_CKPT_PATH"
+
+    @classmethod
+    def add_arguments(cls, parser):
+        super().add_arguments(parser)
+        parser.add_argument("--rej_thresh",
+                            type=float,
+                            default=0.4,
+                            help="Reject views whose score is below this.")
+        parser.add_argument("--attn_weight",
+                            type=float,
+                            default=0.5,
+                            help="Weight of the attention cue in the score.")
+        parser.add_argument("--cos_weight",
+                            type=float,
+                            default=0.5,
+                            help="Weight of the cosine cue in the score.")
+
+    def forward(self, inputs):
+        single_view = (inputs.batch_index is not None and
+                       utils.single_view_mode())
+        if single_view or inputs.data.shape[0] < 2:
+            return super().forward(inputs)
+        (extrinsic, intrinsic, depth, depth_conf, points,
+         colors), rejected = run_robust_vggt(self.model, inputs.data,
+                                             self.device, self.args.rej_thresh,
+                                             self.args.attn_weight,
+                                             self.args.cos_weight)
+        self.rejected_views = getattr(self, "rejected_views", []) + [
+            pathlib.Path(inputs.image_paths[index]).name for index in rejected
+        ]
+        return base.Prediction(
+            depth=depth,
+            confidence=depth_conf,
+            extrinsics_w2c=extrinsic,
+            intrinsics=intrinsic,
+            points=points,
+            colors=colors,
+        )
 
     def metrics_extra(self, depth_only, images_per_run=None):
         extra = super().metrics_extra(depth_only, images_per_run)
         extra["adapter"] = "robustvggt.py"
+        extra["rejection"] = {
+            "rej_thresh": self.args.rej_thresh,
+            "attn_weight": self.args.attn_weight,
+            "cos_weight": self.args.cos_weight,
+            "rejected_views": getattr(self, "rejected_views", []),
+        }
         return extra

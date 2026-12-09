@@ -306,7 +306,7 @@ VGGT_CKPT_PATH=${VGGT_CKPT_PATH:-$SHARED_CHECKPOINT_ROOT/local/vggt/vggt.pt}
 AMB3R_CKPT_PATH=${AMB3R_CKPT_PATH:-$SHARED_CHECKPOINT_ROOT/local/amb3r/amb3r.pt}
 METHOD_CODE_ROOT=${METHOD_CODE_ROOT:-${SPATIALARENA_ROOT:-$HOME/spatialarena}/benchmarks/_model_codes}
 DA3_CODE_PATH=${DA3_CODE_PATH:-$METHOD_CODE_ROOT/depth-anything-3/src}
-VGGT_CODE_PATH=${VGGT_CODE_PATH:-$METHOD_CODE_ROOT/RobustVGGT}
+VGGT_CODE_PATH=${VGGT_CODE_PATH:-$METHOD_CODE_ROOT/vggt}
 AMB3R_CODE_PATH=${AMB3R_CODE_PATH:-$METHOD_CODE_ROOT/amb3r}
 PI3_CKPT_PATH=${PI3_CKPT_PATH:-yyfz233/Pi3X}
 FASTVGGT_CKPT_PATH=${FASTVGGT_CKPT_PATH:-$SHARED_CHECKPOINT_ROOT/local/fastvggt/model_tracker_fixed_e20.pt}
@@ -346,7 +346,7 @@ GENCEPTION_CKPT_DIR=${GENCEPTION_CKPT_DIR:-$SHARED_CHECKPOINT_ROOT/local/gencept
 GENCEPTION_EMBEDDINGS_DIR=${GENCEPTION_EMBEDDINGS_DIR:-$GENCEPTION_CKPT_DIR/prompt_embeddings}
 GENCEPTION_MODEL_SIZE=${GENCEPTION_MODEL_SIZE:-14b}
 PI3_CODE_PATH=${PI3_CODE_PATH:-$METHOD_CODE_ROOT/Pi3}
-FASTVGGT_CODE_PATH=${FASTVGGT_CODE_PATH:-$METHOD_CODE_ROOT/RobustVGGT}
+FASTVGGT_CODE_PATH=${FASTVGGT_CODE_PATH:-$METHOD_CODE_ROOT/FastVGGT}
 COME_CODE_PATH=${COME_CODE_PATH:-$METHOD_CODE_ROOT/CoMe}
 CUT3R_CODE_PATH=${CUT3R_CODE_PATH:-$METHOD_CODE_ROOT/CUT3R}
 FAST3R_CODE_PATH=${FAST3R_CODE_PATH:-$METHOD_CODE_ROOT/fast3r}
@@ -868,7 +868,7 @@ if sys.argv[2] in {"rgb_sparse_depth", "rgb_sparse_depth_cameras"}:
     from spatialarena.sparse_depth import PROTOCOL as SPARSE_PROTOCOL
 
     payload["sparse_depth_protocol"] = SPARSE_PROTOCOL
-# OpenRouter API VLMs (scripts/inference/openrouter_vlm_depth.py): the query/fill settings change the predictions,
+# OpenRouter API VLMs (spatialarena/models/openrouter_vlm.py): the query/fill settings change the predictions,
 # so they key the cache; "revision" changes when the adapter's output changes (2: neighbour gap fill, 3: completion
 # follow-ups for answers that stop partway).
 # Point-query VLMs: the query grid changes the predictions. Keyed only above the adapter's old centre-only default (1),
@@ -898,7 +898,7 @@ PY
 # replay (trajectory, frustums, accumulated points). Only methods whose adapter accumulates poses in its depth-only
 # loop instead of discarding them are listed (DEPTHVLM, SENSENOVA_VISION, POINT_QUERY_DEPTH, VLM3/DEPTHLM/QWEN3_VL
 # and EXTERNAL_COMMAND methods either predict no camera at all or have not been extended the same way -- add them only
-# after fixing and verifying their adapter). AMB3R (amb3r.py) and ROBUSTVGGT (robustvggt.py -> vggt.py) export them
+# after fixing and verifying their adapter). AMB3R (amb3r.py) and ROBUSTVGGT (vggt.py) export them
 # in their depth-only loops; leaving them out made every MVRecon case of theirs unscorable (no sparse/ to fuse with).
 # The MVRecon datasets whose GT depth is sparse or incomplete: the only ones MVRecon rgb_depth runs on
 # (TRACK_DATASETS in spatialarena/task_track_matrix.py; test_task_track_matrix.py keeps the two in step).

@@ -10,7 +10,7 @@ exported as in `slam.SlamModel`. Runtime and peak GPU memory use the
 standard adapter metrics for in-process methods, and the nvidia-smi sampler
 of the child process tree for the subprocess ones.
 
-scripts/inference/streaming_slam.py runs them (--model picks the method).
+scripts/inference/run_model.py runs them (--model picks the method).
 --ckpt_path is the method's checkpoint (its MethodSpec's <X>_CKPT_PATH);
 LoGeR's original_config.yaml is read next to it, and the SALAD / DINOv2
 weights of the loop closures under the shared checkpoint root
@@ -63,7 +63,7 @@ The selected frames (``--interval`` = SLAM stride) are linked into a staging fol
 method sees the same frames in the same order and its per-index output maps back to the original names. Poses are
 written as ``sparse/0`` with nominal intrinsics (focal = max(width, height), principal point at the center): the
 SLAM protocol scores camera poses only. With ``--export_depth`` each returned frame's depth and the method's
-confidence are written too (``depths/``, ``confidences/``; slam_depth_export.py). Runtime and peak GPU memory use
+confidence are written too (``depths/``, ``confidences/``; slam_depth.py). Runtime and peak GPU memory use
 the standard adapter metrics for in-process methods, and the nvidia-smi sampler of the child process tree for the
 subprocess ones (R3, Scal3R).
 """

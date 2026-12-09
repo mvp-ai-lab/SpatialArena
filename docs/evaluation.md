@@ -758,7 +758,7 @@ Dense benchmark adapters are implemented for `DA3-*`, `VGGT`, `PI3_X`,
 
 The official single-image MonoDepth baselines (`MOGE*`, `MARIGOLD*`, `LOTUS_D`,
 `DEPTH_PRO`, `UNIDEPTH_V2`, `INFINIDEPTH`) share
-`scripts/inference/single_image_depth.py`: each image is predicted on its own
+`spatialarena/models/single_image.py`: each image is predicted on its own
 with the method's own official resizing, and the prediction must come back on
 the source image's grid (a shape mismatch fails the case rather than being
 resized). Disparity models (`LOTUS_D`, and `DVD` on VideoDepth) keep their
@@ -766,7 +766,7 @@ normalized disparity in `raw_disparities/` and export `1 / max(q, 0.001)` as
 `depths/`; they declare `depth_output_space: inverse_depth`, so the engine scores them with `inverse_huber_irls_gt`, which reads `raw_disparities/` when present. The other baselines here output depth and are scored with `depth_huber_irls_gt` (`docs/benchmark/depth_methods.md`).
 
 The VideoDepth video diffusion baselines (`DEPTHCRAFTER`, `CHRONODEPTH`) share
-`scripts/inference/video_diffusion_depth.py`: the official pipelines on the selected frames, 5 denoising
+`spatialarena/models/video_diffusion_depth.py`: the official pipelines on the selected frames, 5 denoising
 steps, each side rounded to 64 with the long edge at most 1024, restored to the source grid.
 `DEPTHCRAFTER` outputs disparity (kept in `raw_disparities/`, scored with `inverse_huber_irls_gt`);
 `CHRONODEPTH` outputs normalized depth (scored with `depth_huber_irls_gt`). See
@@ -779,7 +779,7 @@ the official GeoNeXt-Wan (`GEONEXT_OFFICIAL_WAN`) and the local DVD-architecture
 
 `IGGT4D` runs its public API (`iggt4d.api.IGGT4D.inference`, Hugging Face
 checkpoint `HorizonRobotics/IGGT4D`) through a native adapter
-(`scripts/inference/iggt4d.py`); the instance head is skipped.
+(`spatialarena/models/iggt4d.py`); the instance head is skipped.
 `DEPTHLM` and `QWEN3_VL` use a point-query depth adapter: their upstream APIs
 return scalar text depth answers for queried pixels, so the adapter queries a
 fixed grid and interpolates those scalar answers into dense `depths/<stem>.npz`
@@ -789,7 +789,7 @@ benchmark artifacts. DepthLM requires gated Hugging Face access via
 
 The commercial VLMs (`CLAUDE_OPUS_5_5` = `anthropic/claude-opus-5.5`, `GPT_6_ASTRA` = `openai/gpt-6-astra`,
 `GEMINI_4_ARGON` = `google/gemini-4-argon`) are queried through OpenRouter by
-`scripts/inference/openrouter_vlm_depth.py`, on MonoDepth only. Each image is sent
+`spatialarena/models/openrouter_vlm.py`, on MonoDepth only. Each image is sent
 once (long side 1024 px) as two images, the clean photo and a copy with a 16x16 grid of numbered red markers, and the
 model returns every marker's metric depth as one JSON object (prompt `grid-v2`; a marker on the sky may be answered
 `"sky"`). The 256 samples become a dense map by bilinear interpolation of the grid; a missing cell (`"sky"` or an
@@ -843,7 +843,7 @@ where they run out of memory; only GenCeption-Pose is not evaluated on SLAM.
 github.com/MIT-SPARK/VGGT-SLAM). They chunk a recording internally (overlapping
 chunks or SL(4) submaps, aligned and loop-closed with SALAD retrieval), so they
 have no frame budget, and they take part in the SLAM track only
-(`MethodSpec.tasks`). `scripts/inference/long_sequence_slam.py` runs each one
+(`MethodSpec.tasks`). `spatialarena/models/long_sequence_slam.py` runs each one
 unmodified, with its published settings, in `si_bench`. VGGT-SLAM returns poses for its
 keyframes only, which the SLAM evaluator reports as completeness. Their weights
 (VGGT-1B, Pi3, SALAD, DINOv2 ViT-B/14) are in

@@ -68,7 +68,7 @@ def test_sequences(scene_root: Path) -> list[str]:
 
 
 # Integer depth PNG units per metre (millimetres), read by
-# adapter_utils.load_depth_priors.
+# adapter_utils.load_optional_depth_priors.
 DEPTH_PNG_SCALE = 1000.0
 
 

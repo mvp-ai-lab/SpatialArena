@@ -401,7 +401,7 @@ def preprocess_dust3r_family(image_paths,
         args: The parsed options.
         device: Unused; the views stay on the CPU.
         norm_type: UniCeption normalization of the images.
-        **unused: Further `utils.prepare_model_input` arguments.
+        **unused: Ignored keyword arguments.
 
     Returns:
         A (views, transforms) tuple.
@@ -437,11 +437,6 @@ def preprocess_dust3r_family(image_paths,
             "depthmap": torch.zeros((1, height, width, 1), dtype=torch.float32),
         })
     return views, transforms
-
-
-utils.register_preprocessor("DUST3R", preprocess_dust3r_family)
-utils.register_preprocessor("MAST3R", preprocess_dust3r_family)
-utils.register_preprocessor("POW3R", preprocess_dust3r_family)
 
 
 def move_views_to_device(views, device):
@@ -691,6 +686,11 @@ class MapAnythingWrapperModel(base.BaseModel):
         views, transforms = preprocess_dust3r_family(view_paths,
                                                      args=self.args,
                                                      device=self.device)
+        if duplicate_pair and self.wrapper_class == "MASt3RSGAWrapper":
+            # MASt3R's sparse alignment finds images by name (sparse_ga: imgs.index(...)), so the copy needs its own
+            # name or both views resolve to the first and the alignment gets no matches; the official demo
+            # (mast3r/demo.py) renames it the same way.
+            views[1]["instance"] = [f"{views[1]['instance'][0]}_2"]
         views = move_views_to_device(views, self.device)
         if duplicate_pair:
             transforms = transforms[:1]
@@ -786,6 +786,18 @@ class MASt3R(MapAnythingWrapperModel):
     def remove_scratch(self):
         if self.cache_dir is not None:
             shutil.rmtree(self.cache_dir, ignore_errors=True)
+
+    def forward(self, inputs):
+        if not inputs.extra["duplicate_pair"]:
+            return super().forward(inputs)
+        # Two copies of one image have no baseline, so optimizing depth in the alignment ("refine+depth") wrecks it
+        # (iBims-1 AbsRel 17.2% vs 5.0%); align cameras only, as the published leaderboard does.
+        optim_level = self.model.sparse_ga_optim_level
+        self.model.sparse_ga_optim_level = "refine"
+        try:
+            return super().forward(inputs)
+        finally:
+            self.model.sparse_ga_optim_level = optim_level
 
     def images_per_run(self):
         images_per_run = super().images_per_run()

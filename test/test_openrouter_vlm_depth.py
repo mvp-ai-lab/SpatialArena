@@ -53,7 +53,7 @@ def test_markers_stay_inside_the_image():
 )
 def test_registry_entries_match_adapter_defaults(name, slug):
     spec = resolve_method(name)
-    assert spec.adapter == "openrouter_vlm_depth.py"
+    assert spec.adapter == "openrouter_vlm.py"
     assert spec.ckpt_default == slug == adapter.OPENROUTER_MODELS[name]
     assert spec.tasks == ("MonoDepth",)
 

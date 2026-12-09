@@ -6,6 +6,8 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from spatialarena.download import (
     DATASET_DOWNLOADS,
     download_all_supported_datasets,
@@ -470,10 +472,26 @@ def test_download_all_supported_method_code_shares_one_clone_across_methods(
     with patch("spatialarena.download.subprocess.run",
                side_effect=fake_run) as mock_run:
         results = download_all_supported_method_code(
-            methods=["VGGT", "FASTVGGT", "ROBUSTVGGT"],
+            methods=["DA3-L", "DA3-G", "DA3-NGL"],
             method_code_root=tmp_path,
         )
-    assert {r["name"] for r in results} == {"VGGT", "FASTVGGT", "ROBUSTVGGT"}
+    assert {r["name"] for r in results} == {"DA3-L", "DA3-G", "DA3-NGL"}
     assert sum(1 for r in results if r["status"] == "ok") == 1
     assert sum(1 for r in results if r["status"] == "already_present") == 2
     assert mock_run.call_count == 1
+
+
+@pytest.mark.parametrize("method, leaf, url", [
+    ("VGGT", "vggt", "https://github.com/facebookresearch/vggt.git"),
+    ("FASTVGGT", "FastVGGT", "https://github.com/mystorm16/FastVGGT.git"),
+    ("ROBUSTVGGT", "RobustVGGT",
+     "https://github.com/cvlab-kaist/RobustVGGT.git"),
+])
+def test_vggt_family_methods_use_their_own_repos(method, leaf, url):
+    """Each VGGT-family method runs its own repo's `vggt`, never another method's clone."""
+    from spatialarena import methods
+    from spatialarena.download import METHOD_CODE_REPOS, _code_leaf_dir
+
+    spec = next(s for s in methods.METHOD_SPECS if s.name == method)
+    assert _code_leaf_dir(spec.code_default) == leaf
+    assert METHOD_CODE_REPOS[leaf] == url

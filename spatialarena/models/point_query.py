@@ -9,10 +9,9 @@ dense `depths/<stem>.npz` maps the evaluator reads. Depth-only; each image is
 queried on its own (`ImageOps.contain` to --image_load_resolution) and the
 dense map is resized back to the source image.
 
-scripts/inference/point_query_depth_adapter.py is an alias of this module, so
-the module-level helpers (`load_model_and_processor`, `generate_batch`,
-`mark_model_loaded`, `write_adapter_metrics`, ...) are the ones the models
-call and can be replaced there.
+The models call the module-level helpers (`load_model_and_processor`,
+`generate_batch`, `mark_model_loaded`, `write_adapter_metrics`, ...), so
+they can be replaced here.
 """
 
 from __future__ import annotations
@@ -31,8 +30,6 @@ from PIL import ImageOps
 from spatialarena.models import base
 from spatialarena.models import registry
 from spatialarena.models import utils
-
-METHOD_NAMES = ("VLM3", "DEPTHLM", "QWEN3_VL")
 
 # The pre-refactor adapter's module docstring, its --help description.
 DESCRIPTION = """Run point-query VLM depth models and export dense benchmark

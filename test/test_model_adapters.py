@@ -30,7 +30,7 @@ from PIL import Image
 from spatialarena.models import vggt as vggt_model
 from spatialarena.eval.depth_prediction_evaluator import load_depth_map
 from pathlib import Path
-from scripts.inference.amb3r import materialize_symlinked_images
+from spatialarena.models.amb3r import materialize_symlinked_images
 from spatialarena.eval.prediction_artifacts import load_confidence_map
 import argparse
 from scripts.inference import external_command_adapter
@@ -218,19 +218,21 @@ def test_depth_only_run_exports_every_frame_camera_at_source_resolution(
     """--depth_only --export_colmap (what the engine passes for MVRecon / VideoDepth): every frame's camera is exported
     with intrinsics restored to the 300x200 source images -- MVRecon cannot fuse without them."""
 
-    import scripts.inference.amb3r as amb3r_module
-    from scripts.inference.adapter_utils import SpatialTransform
+    from spatialarena.models import amb3r as amb3r_module
+    from spatialarena.models.utils import SpatialTransform
 
     model_w, model_h = amb3r_module.AMB3R_WIDTH, amb3r_module.AMB3R_HEIGHT
 
-    def fake_run_amb3r(_model,
-                       image_paths,
-                       _args,
-                       _device,
-                       run_name="",
-                       keep_intermediate=False):
-        del run_name, keep_intermediate
-        n = len(image_paths)
+    def fake_preprocess_amb3r(image_paths, args, device, run_name=""):
+        del args, device, run_name
+        transforms = [
+            SpatialTransform(source_wh=(300, 200),
+                             resized_wh=(model_w, model_h)) for _ in image_paths
+        ]
+        return len(image_paths), transforms
+
+    def fake_infer_amb3r(_model, n, _device, keep_intermediate=False):
+        del keep_intermediate
         extrinsic = np.tile(np.eye(4)[:3], (n, 1, 1)).astype(np.float32)
         intrinsic = np.tile(
             np.array([[model_w, 0, model_w / 2], [0, model_h, model_h / 2],
@@ -238,18 +240,14 @@ def test_depth_only_run_exports_every_frame_camera_at_source_resolution(
                      dtype=np.float32), (n, 1, 1))
         depth = np.full((n, model_h, model_w), 2.0, dtype=np.float32)
         conf = np.ones((n, model_h, model_w), dtype=np.float32)
-        transforms = [
-            SpatialTransform(source_wh=(300, 200),
-                             resized_wh=(model_w, model_h)) for _ in image_paths
-        ]
-        return extrinsic, intrinsic, None, depth, None, conf, None, transforms
+        return extrinsic, intrinsic, None, depth, None, conf, None
 
     recorded = []
     monkeypatch.setattr(amb3r_module, "load_model",
                         lambda ckpt_path, device: object())
-    monkeypatch.setattr(amb3r_module, "add_code_path",
-                        lambda *args, **kwargs: None)
-    monkeypatch.setattr(amb3r_module, "run_amb3r", fake_run_amb3r)
+    monkeypatch.setattr(amb3r_module.AMB3R, "add_code_path", lambda self: None)
+    monkeypatch.setattr(amb3r_module, "preprocess_amb3r", fake_preprocess_amb3r)
+    monkeypatch.setattr(amb3r_module, "infer_amb3r", fake_infer_amb3r)
     monkeypatch.setattr(
         "spatialarena.geometry.utils.write_colmap_formats",
         lambda seq_name, extrinsics, intrinsics, image_paths, points, colors, **
@@ -265,8 +263,7 @@ def test_depth_only_run_exports_every_frame_camera_at_source_resolution(
     for name in ("a", "b", "c"):
         Image.fromarray(np.zeros(
             (200, 300, 3), dtype=np.uint8)).save(images_dir / f"{name}.png")
-    monkeypatch.setattr(sys, "argv", [
-        "amb3r.py",
+    amb3r_module.AMB3R.main([
         "--data_path",
         str(tmp_path),
         "--output_path",
@@ -275,8 +272,6 @@ def test_depth_only_run_exports_every_frame_camera_at_source_resolution(
         "--depth_only",
         "--export_colmap",
     ])
-
-    amb3r_module.run()
 
     assert len(recorded) == 1
     call = recorded[0]
@@ -291,15 +286,8 @@ def test_depth_only_run_exports_every_frame_camera_at_source_resolution(
 
 # ---- cut3r_adapter -----------------------------------------------------------------------------------------
 
-# cut3r.py uses the bare `from adapter_utils import ...` style (its own directory must be on
-# sys.path), unlike vggt.py/da3.py's fully-qualified imports.
-_INFERENCE_DIR = str(
-    Path(__file__).resolve().parents[1] / "scripts" / "inference")
-if _INFERENCE_DIR not in sys.path:
-    sys.path.insert(0, _INFERENCE_DIR)
-
-from scripts.inference.adapter_utils import restore_prediction  # noqa: E402
-from scripts.inference.cut3r import build_shared_views  # noqa: E402
+from spatialarena.models.utils import restore_prediction  # noqa: E402
+from spatialarena.models.cut3r import build_shared_views  # noqa: E402
 
 
 class _Args:
@@ -367,12 +355,11 @@ def test_build_shared_views_on_square_source_avoids_cut3rs_lossy_4x3_crop(
 
 # ---- come_adapter ------------------------------------------------------------------------------------------
 
-sys.path.insert(0, "scripts/inference")
-
 
 def test_depth_only_shared_policy_restores_depth_confidence_and_intrinsics(
         tmp_path, monkeypatch):
-    import scripts.inference.come as come_module
+    from spatialarena.models import come as come_module
+    from spatialarena.models import utils as model_utils
 
     source_w, source_h = 300, 200
     images_dir = tmp_path / "data" / "images"
@@ -415,7 +402,7 @@ def test_depth_only_shared_policy_restores_depth_confidence_and_intrinsics(
                         lambda args, raw_path: [])
 
     captured = {}
-    real_export_camera_pose_priors = come_module.export_camera_pose_priors
+    real_export_camera_pose_priors = model_utils.export_camera_pose_priors
 
     def _spy_export_camera_pose_priors(*args, **kwargs):
         captured["width"] = kwargs["width"]
@@ -423,12 +410,11 @@ def test_depth_only_shared_policy_restores_depth_confidence_and_intrinsics(
         captured["intrinsics"] = args[4]
         return real_export_camera_pose_priors(*args, **kwargs)
 
-    monkeypatch.setattr(come_module, "export_camera_pose_priors",
+    monkeypatch.setattr(model_utils, "export_camera_pose_priors",
                         _spy_export_camera_pose_priors)
 
     output_path = tmp_path / "out"
     argv = [
-        "come.py",
         "--data_path",
         str(tmp_path / "data"),
         "--output_path",
@@ -439,8 +425,7 @@ def test_depth_only_shared_policy_restores_depth_confidence_and_intrinsics(
         "--spatial_policy",
         "shared",
     ]
-    monkeypatch.setattr(sys, "argv", argv)
-    come_module.run()
+    come_module.Come.main(argv)
 
     for index in range(n):
         depth = load_depth_map(output_path / "depths" / f"{index:06d}.npz")
@@ -457,8 +442,6 @@ def test_depth_only_shared_policy_restores_depth_confidence_and_intrinsics(
 
 
 # ---- vggt_omega_preprocess ---------------------------------------------------------------------------------
-
-sys.path.insert(0, "scripts/inference")
 
 from spatialarena.models import vggt_omega as vggt_omega_model  # noqa: E402
 
@@ -656,8 +639,8 @@ def _single_image_args(tmp_path: Path, **overrides) -> argparse.Namespace:
 def test_exports_each_image_on_its_own_grid_with_raw_disparity(tmp_path):
     args = _single_image_args(tmp_path)
     paths = single_image_depth.select_images(args)
-    single_image_depth.run_single_image_depth(
-        args, paths, lambda rgb:
+    single_image_depth.predict_and_export(
+        args, paths, lambda _path, rgb:
         (np.full(rgb.shape[:2], 2.0), np.full(rgb.shape[:2], 0.5)))
 
     assert load_depth_map(args.output_path / "depths" / "a.npz").shape == (6, 8)
@@ -675,8 +658,8 @@ def test_a_prediction_off_the_source_grid_fails_instead_of_being_resized(
     args = _single_image_args(tmp_path)
     paths = single_image_depth.select_images(args)
     with pytest.raises(ValueError, match="not the source image's"):
-        single_image_depth.run_single_image_depth(
-            args, paths, lambda rgb: (np.zeros(rgb.shape[1::-1]), None))
+        single_image_depth.predict_and_export(
+            args, paths, lambda _path, rgb: (np.zeros(rgb.shape[1::-1]), None))
 
 
 def test_dense_depth_only(tmp_path):

@@ -13,8 +13,8 @@ The helpers cover:
     export           prediction maps (.npz), COLMAP models, dense points;
     runtime          the standard timers and metrics.json.
 
-Models (`spatialarena.models.base.BaseModel` subclasses and the scripts in
-scripts/inference) may run external method code; the benchmark evaluators
+Models (`spatialarena.models.base.BaseModel` subclasses) may run external
+method code; the benchmark evaluators
 only read the files written here. scripts/inference/adapter_utils.py is an
 alias of this module for scripts that import it by that name.
 """
@@ -252,48 +252,6 @@ def restrict_to_image_subset(image_paths: list[str]) -> list[str]:
     return kept
 
 
-def _image_lookup_keys(
-        image_path: str | pathlib.Path,
-        images_dir: pathlib.Path | None = None) -> tuple[str, ...]:
-    """Returns the names an image can be looked up by, most specific first."""
-    path = pathlib.Path(image_path)
-    keys = [str(image_path).replace("\\", "/"), path.name, path.stem]
-    if images_dir is not None:
-        try:
-            relative = path.relative_to(images_dir)
-        except ValueError:
-            pass
-        else:
-            keys.extend([relative.as_posix(), str(relative), relative.stem])
-    return tuple(dict.fromkeys(keys))
-
-
-def _normalized_relative_image_name(value: str | pathlib.Path) -> str:
-    """Returns a relative image name with a normalized parent directory."""
-    parts = str(value).replace("\\", "/").lstrip("./").split("/")
-    if len(parts) > 1:
-        directory = parts[-2].lower()
-        parts[-2] = directory.removesuffix("_undistorted").removesuffix("_jpg")
-    return "/".join(parts)
-
-
-def _colmap_name_keys(image_name: str) -> tuple[str, ...]:
-    """Returns the normalized lookup keys of a COLMAP image name.
-
-    COLMAP names may carry dataset-specific directory prefixes the benchmark
-    image path lacks. Exact relative names come first, then the basename and
-    stem, used only when they identify one record.
-    """
-    path = pathlib.Path(str(image_name).replace("\\", "/"))
-    keys = (
-        path.as_posix(),
-        _normalized_relative_image_name(path),
-        path.name,
-        path.stem,
-    )
-    return tuple(dict.fromkeys(keys))
-
-
 # ----------------------------------------------------------------------------
 # Camera priors.
 # ----------------------------------------------------------------------------
@@ -359,22 +317,6 @@ def resolve_camera_conditioned_image_paths(
     return match_colmap_images_to_real_paths(data_path,
                                              image_paths,
                                              colmap_path=colmap_path)
-
-
-def _colmap_camera_to_intrinsics(camera: Any) -> np.ndarray:
-    """Returns the 3x3 pinhole matrix of a COLMAP camera."""
-    params = np.asarray(camera.params, dtype=np.float32).reshape(-1)
-    intrinsics = np.eye(3, dtype=np.float32)
-    if camera.model in {"PINHOLE", "OPENCV", "OPENCV_FISHEYE", "FULL_OPENCV"}:
-        fx, fy, cx, cy = params[:4]
-    elif camera.model in {"SIMPLE_PINHOLE", "SIMPLE_RADIAL", "RADIAL"}:
-        fx, fy, cx, cy = params[0], params[0], params[1], params[2]
-    else:
-        raise ValueError(
-            f"Unsupported COLMAP camera model for priors: {camera.model}")
-    intrinsics[0, 0], intrinsics[1, 1] = fx, fy
-    intrinsics[0, 2], intrinsics[1, 2] = cx, cy
-    return intrinsics
 
 
 def _resolve_prior_dir(data_path, colmap_path, colmap_model_subdir):
@@ -804,31 +746,6 @@ def load_depth_prior_file(depth_path: pathlib.Path,
     if suffix not in {".npy", ".npz"} and depth.max(initial=0.0) > 100.0:
         depth = depth / 1000.0
     return depth.astype(np.float32, copy=False)
-
-
-def load_depth_priors(data_path: pathlib.Path,
-                      image_paths: list[str]) -> list[np.ndarray]:
-    """Loads the depth prior of every image.
-
-    Raises:
-        FileNotFoundError: The scene has no priors, or an image has none.
-    """
-    depth_paths, missing = resolve_depth_prior_paths(data_path, image_paths)
-    if not depth_paths and missing:
-        candidates = ", ".join(
-            str(candidate) for candidate in depth_prior_candidates(data_path))
-        raise FileNotFoundError(
-            f"Depth prior directory not found. Tried: {candidates}")
-    if missing:
-        preview = ", ".join(pathlib.Path(path).name for path in missing[:5])
-        raise FileNotFoundError(f"Missing depth priors for {len(missing)} "
-                                f"selected images: {preview}")
-
-    png_scale = dataset_depth_png_scale(data_path)
-    return [
-        load_depth_prior_file(depth_path, image_path, png_scale)
-        for image_path, depth_path in zip(image_paths, depth_paths, strict=True)
-    ]
 
 
 def load_optional_depth_priors(
@@ -1277,9 +1194,9 @@ def print_dry_run(args: Any, method: str, num_images: int) -> None:
     print(json.dumps(planned_layout(args, method, num_images), indent=2))
 
 
-# The adapter scripts live here, and several share a name with the package
-# they wrap (scripts/inference/vggt.py and `vggt`), so add_code_path drops
-# this directory from sys.path before the method's code is imported.
+# The engine's entry scripts live here (run_model.py puts this directory on
+# sys.path), so add_code_path drops it before a method's code is imported,
+# in case a script shares a name with one of the method's packages.
 INFERENCE_SCRIPTS_DIR = ROOT_DIR / "scripts" / "inference"
 
 
@@ -1723,7 +1640,10 @@ def mark_model_loaded() -> float:
     global _MODEL_LOADED_AT
     _MODEL_LOADED_AT = time.time()
     torch = sys.modules.get("torch")
-    if torch is not None and torch.cuda.is_available():
+    # Only once torch has initialized CUDA: newer torch (2.14) rejects the reset before that ("Invalid device
+    # argument"), which is the case for adapters whose model runs outside torch (GenCeption runs in JAX).
+    if torch is not None and torch.cuda.is_available(
+    ) and torch.cuda.is_initialized():
         for index in range(torch.cuda.device_count()):
             torch.cuda.reset_peak_memory_stats(index)
     return _MODEL_LOADED_AT
@@ -2383,30 +2303,6 @@ def restore_intrinsics(intrinsics: Any,
     return k[0] if single else k
 
 
-def transform_intrinsics(intrinsics: Any,
-                         transform: SpatialTransform) -> np.ndarray:
-    """Maps intrinsics from the source image onto the model grid.
-
-    The inverse of `restore_intrinsics`, for camera priors given to a model.
-
-    Args:
-        intrinsics: A (3, 3) or (N, 3, 3) pinhole matrix in source pixels.
-        transform: The image's transform.
-
-    Returns:
-        The intrinsics on the model grid, in the input's shape.
-    """
-    k, single = _intrinsics_batch(intrinsics)
-    scale_x, scale_y = _transform_scales(transform)
-    pad_left, pad_top, _, _ = transform.padding
-    crop_left, crop_top, _, _ = transform.crop
-    k[:, 0, 0] *= scale_x
-    k[:, 1, 1] *= scale_y
-    k[:, 0, 2] = k[:, 0, 2] * scale_x - crop_left + pad_left
-    k[:, 1, 2] = k[:, 1, 2] * scale_y - crop_top + pad_top
-    return k[0] if single else k
-
-
 def restore_camera_export(
     intrinsics: Any, transforms: list[SpatialTransform]
 ) -> tuple[np.ndarray, int | list[int], int | list[int]]:
@@ -2465,65 +2361,6 @@ def legacy_or_shared_tensor(
         return images.to(device), None, transforms
     images, legacy_extra = legacy_loader(image_paths)
     return images.to(device), legacy_extra, None
-
-
-# ----------------------------------------------------------------------------
-# Preprocessor registry of the adapters not yet on BaseModel.
-#
-# Every adapter calls prepare_model_input(METHOD, ...), which dispatches to
-# that method's own preprocess_<method>() registered with
-# register_preprocessor(), so `grep "^def preprocess_"` lists them all. What
-# a preprocessor returns still varies (a tensor, view dicts, a batch dict,
-# file paths) with what the method's own code needs. BaseModel subclasses
-# implement `preprocess` instead.
-# ----------------------------------------------------------------------------
-
-_PREPROCESSOR_REGISTRY: dict[str, Callable[..., Any]] = {}
-
-
-def register_preprocessor(method: str, fn: Callable[..., Any]) -> None:
-    """Registers a method's preprocess_<method>() for `prepare_model_input`.
-
-    Call it once, right after defining the function, in the method's own
-    module, e.g. `register_preprocessor("CUT3R", preprocess_cut3r)`.
-    """
-    _PREPROCESSOR_REGISTRY[method.upper()] = fn
-
-
-def prepare_model_input(
-        method: str,
-        image_paths: list[str],
-        *,
-        args: Any,
-        device: str | None = None,
-        **extra: Any) -> tuple[Any, list[SpatialTransform] | None]:
-    """Runs a method's registered preprocessor.
-
-    Args:
-        method: The method's registry name, e.g. "CUT3R".
-        image_paths: Source images.
-        args: The parsed options.
-        device: Device of the input.
-        **extra: Method-specific keyword arguments of its preprocessor (e.g.
-            a batch index naming its scratch directory).
-
-    Returns:
-        A (model_input, transforms) tuple: model_input is whatever the
-        method's own code takes; transforms are the per-image transforms,
-        or None when the input cannot be restored (no or legacy policy).
-
-    Raises:
-        ValueError: The method registered no preprocessor.
-    """
-    try:
-        preprocess = _PREPROCESSOR_REGISTRY[method.upper()]
-    except KeyError as error:
-        raise ValueError(
-            f"No preprocessor registered for method {method!r}. That adapter "
-            "module must call register_preprocessor(method, "
-            "preprocess_<method_lower>) before prepare_model_input can be "
-            "used for it.") from error
-    return preprocess(image_paths, args=args, device=device, **extra)
 
 
 def export_depths_for_policy(output_path: pathlib.Path, image_paths: list[str],

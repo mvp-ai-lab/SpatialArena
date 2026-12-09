@@ -206,9 +206,6 @@ def preprocess_mapanything(image_paths, *, args, device=None, **unused):
     return views, None
 
 
-utils.register_preprocessor("MAPANYTHING", preprocess_mapanything)
-
-
 @registry.register_model
 class MapAnything(base.BaseModel):
     """MapAnything."""

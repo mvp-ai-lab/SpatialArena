@@ -58,7 +58,7 @@ def test_marigold_v2_command_line_is_the_common_one():
 
 def test_export_keeps_raw_signed_log_codes(tmp_path, adapters):
     del adapters
-    module = importlib.import_module("marigold_v2")
+    module = importlib.import_module("spatialarena.models.marigold_v2")
     image = tmp_path / "rgb.png"
     Image.fromarray(np.zeros((3, 4, 3), dtype=np.uint8)).save(image)
     raw = np.linspace(-1, 1, 12).reshape(3, 4).astype(np.float32)
@@ -84,7 +84,7 @@ def test_resize_interpolates_codes_before_exponentiating(tmp_path, adapters):
     del adapters
     import cv2  # pylint: disable=import-outside-toplevel
 
-    module = importlib.import_module("marigold_v2")
+    module = importlib.import_module("spatialarena.models.marigold_v2")
     source = tmp_path / "rgb.png"
     Image.new("RGB", (7, 5)).save(source)
     raw = np.linspace(-1, 1, 32 * 16, dtype=np.float32).reshape(16, 32)
@@ -106,7 +106,7 @@ def test_resize_interpolates_codes_before_exponentiating(tmp_path, adapters):
 def test_run_exports_only_selected_images(tmp_path, monkeypatch, adapters,
                                           fixed_size):
     del adapters
-    module = importlib.import_module("marigold_v2")
+    module = importlib.import_module("spatialarena.models.marigold_v2")
     source = tmp_path / "source"
     source.mkdir()
     for name in ["chosen", "excluded"]:
@@ -165,7 +165,7 @@ def test_invalid_processing_size_fails_before_inference(tmp_path, monkeypatch,
                                                         adapters, width,
                                                         height):
     del adapters
-    module = importlib.import_module("marigold_v2")
+    module = importlib.import_module("spatialarena.models.marigold_v2")
     monkeypatch.setattr(
         module.single_image, "select_images",
         lambda a: pytest.fail("selected images before checking the size"))
@@ -191,7 +191,8 @@ def test_marigold_processing_resolution(monkeypatch, adapters, value, expected):
         monkeypatch.delenv("MARIGOLD_PROCESSING_RES", raising=False)
     else:
         monkeypatch.setenv("MARIGOLD_PROCESSING_RES", value)
-    assert importlib.import_module("marigold").processing_options() == expected
+    assert importlib.import_module(
+        "spatialarena.models.marigold").processing_options() == expected
 
 
 @pytest.mark.parametrize("value", ["-1", "bad"])
@@ -199,7 +200,8 @@ def test_marigold_invalid_processing_resolution(monkeypatch, adapters, value):
     del adapters
     monkeypatch.setenv("MARIGOLD_PROCESSING_RES", value)
     with pytest.raises(ValueError):
-        importlib.import_module("marigold").processing_options()
+        importlib.import_module(
+            "spatialarena.models.marigold").processing_options()
 
 
 @pytest.mark.parametrize("missing", [False, True])
@@ -278,7 +280,7 @@ def test_scene_sizes_apply_to_their_scene_only(monkeypatch, adapters, scene,
                                                expected):
     """MARIGOLD_V2_SCENE_SIZES sets one dataset/scene's processing size; the others keep the native size."""
     del adapters
-    module = importlib.import_module("marigold_v2")
+    module = importlib.import_module("spatialarena.models.marigold_v2")
     monkeypatch.delenv("MARIGOLD_V2_WIDTH", raising=False)
     monkeypatch.delenv("MARIGOLD_V2_HEIGHT", raising=False)
     monkeypatch.setenv("MARIGOLD_V2_SCENE_SIZES", "marigold/eth3d=1008x672")

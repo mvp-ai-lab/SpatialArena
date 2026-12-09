@@ -114,8 +114,8 @@ logs, but final evaluators only require the standardized artifacts above.
 
 ## Running Benchmark Adapters
 
-Method scripts under `scripts/inference/` are adapters for producing test
-artifacts. They are not used by the evaluators themselves. Methods are being moved onto one base class,
+Methods are models in `spatialarena.models`, run by `scripts/inference/run_model.py --model METHOD` to produce
+test artifacts; the evaluators only read those artifacts. Every model subclasses
 `spatialarena.models.BaseModel`, which holds the shared preprocessing, restoration to the source grid, export and
 metrics. Your own model can subclass it and register with `spatialarena.models.register_model` to be evaluated with
 this repository as a dependency (`docs/models.md`). The supported

@@ -256,9 +256,7 @@ def test_read_adapter_runtime_marks_legacy_metrics(tmp_path):
 
 # ---- depth_prior_scale -------------------------------------------------------------------------------------
 
-sys.path.insert(
-    0, str(Path(__file__).resolve().parents[1] / "scripts" / "inference"))
-from adapter_utils import dataset_depth_png_scale, load_depth_priors  # noqa: E402
+from spatialarena.models.utils import dataset_depth_png_scale, load_optional_depth_priors  # noqa: E402
 
 
 def _scene(root: Path, depth_png_scale: float | None) -> Path:
@@ -279,12 +277,16 @@ def _scene(root: Path, depth_png_scale: float | None) -> Path:
 def test_declared_tum_scale_gives_metres(tmp_path):
     scene = _scene(tmp_path, 5000.0)
     assert dataset_depth_png_scale(scene) == 5000.0
-    [depth] = load_depth_priors(scene, [str(scene / "images" / "000001.png")])
+    [depth
+    ], _, _ = load_optional_depth_priors(scene,
+                                         [str(scene / "images" / "000001.png")])
     np.testing.assert_allclose(depth, 1.0)  # 5000 units = 1 m, not 5 m
 
 
 def test_undeclared_scale_keeps_millimetre_guess(tmp_path):
     scene = _scene(tmp_path, None)
     assert dataset_depth_png_scale(scene) is None
-    [depth] = load_depth_priors(scene, [str(scene / "images" / "000001.png")])
+    [depth
+    ], _, _ = load_optional_depth_priors(scene,
+                                         [str(scene / "images" / "000001.png")])
     np.testing.assert_allclose(depth, 5.0)

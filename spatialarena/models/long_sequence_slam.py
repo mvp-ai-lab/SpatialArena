@@ -12,8 +12,7 @@ chunk inference and leaves its work directory plus ALIGN_PENDING in
 alignment and exports the poses. Poses are exported as in
 `slam.SlamModel`.
 
-scripts/inference/long_sequence_slam.py runs them (--model picks the
-system). Their weights are read under the shared checkpoint root
+scripts/inference/run_model.py runs them (--model picks the system). Their weights are read under the shared checkpoint root
 (`slam.checkpoint_root`); --ckpt_path replaces the backbone's (VGGT-Long:
 VGGT-1B, Pi-Long: Pi3). VGGT-SLAM loads its own.
 """

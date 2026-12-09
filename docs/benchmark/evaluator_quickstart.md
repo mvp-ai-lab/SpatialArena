@@ -529,9 +529,9 @@ methods whose vendored directory has a verified `git clone` URL in
 methods as of this writing -- those URLs were read directly off each
 clone's own `git remote get-url origin` and confirmed reachable via
 `git ls-remote`, not guessed). Methods that share one upstream repo
-(VGGT/FASTVGGT/ROBUSTVGGT -> `RobustVGGT`; DA3-L/DA3-G/DA3-NGL ->
+(DA3-L/DA3-G/DA3-NGL ->
 `depth-anything-3`, the official ByteDance-Seed repo, not a third-party
-vendored copy) clone it once, so the 27 methods collapse to 22 unique
+vendored copy) clone it once, so the 27 methods collapse to 24 unique
 directories under `_model_codes/` (canonically at
 `$SPATIALARENA_ROOT/benchmarks/_model_codes`
 on this cluster) -- the rest resolve to `status="already_present"`.

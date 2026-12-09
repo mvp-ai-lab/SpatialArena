@@ -883,7 +883,7 @@ HF_FILE_CHECKPOINTS: dict[str, tuple[str, str]] = {}
 # checkpoint_root/local/<subdir>/ (each file keeps its repo-relative path), for
 # methods whose code loads a file path rather than a hub id: IGGT4D (gated:
 # HF_TOKEN's account needs access) and the streaming SLAM methods of
-# scripts/inference/streaming_slam.py, whose weight_paths() reads these
+# spatialarena/models/streaming_slam.py, whose weight_paths() reads these
 # locations. Value: (repo_id, subdir, files); the first file is the method's
 # ckpt_default. Scal3R also needs DINO-SALAD, and ABot-Recon's loop closure
 # DINO-SALAD and DINOv2 ViT-B/14, both shared with VGGT-Long / Pi-Long under
@@ -1398,6 +1398,10 @@ METHOD_CODE_REPOS: dict[str, str] = {
         "https://github.com/HengyiWang/amb3r.git",
     "RobustVGGT":
         "https://github.com/cvlab-kaist/RobustVGGT.git",
+    "FastVGGT":
+        "https://github.com/mystorm16/FastVGGT.git",
+    "vggt":
+        "https://github.com/facebookresearch/vggt.git",
     "Pi3":
         "https://github.com/yyfz/Pi3.git",
     "CoMe":
@@ -1443,7 +1447,7 @@ METHOD_CODE_REPOS: dict[str, str] = {
     "VGGT-SLAM":
         "https://github.com/MIT-SPARK/VGGT-SLAM.git",
     # Streaming / long-context SLAM methods
-    # (scripts/inference/streaming_slam.py), pinned in METHOD_CODE_COMMITS.
+    # (spatialarena/models/streaming_slam.py), pinned in METHOD_CODE_COMMITS.
     "LoGeR":
         "https://github.com/Junyi42/LoGeR.git",
     "ZipMap":
@@ -1457,7 +1461,7 @@ METHOD_CODE_REPOS: dict[str, str] = {
     "ABot-Recon":
         "https://github.com/amap-cvlab/ABot-Recon.git",
     # Official single-image MonoDepth baselines
-    # (scripts/inference/single_image_depth.py) and DVD (VideoDepth), pinned in
+    # (spatialarena/models/single_image.py) and DVD (VideoDepth), pinned in
     # METHOD_CODE_COMMITS.
     "MoGe":
         "https://github.com/microsoft/MoGe.git",
@@ -1474,7 +1478,7 @@ METHOD_CODE_REPOS: dict[str, str] = {
     "DVD":
         "https://github.com/EnVision-Research/DVD.git",
     # VideoDepth diffusion baselines
-    # (scripts/inference/video_diffusion_depth.py), pinned in
+    # (spatialarena/models/video_diffusion_depth.py), pinned in
     # METHOD_CODE_COMMITS.
     "DepthCrafter":
         "https://github.com/Tencent/DepthCrafter.git",
@@ -1505,6 +1509,8 @@ METHOD_CODE_COMMITS: dict[str, str] = {
     "DepthCrafter": "e5186120a71ecb56b69f9e89654198b4eadfaf60",
     "ChronoDepth": "2580e891eb33a5c3a95eab27b745f64ac28b3514",
     "ABot-Recon": "81a773722782bcc41655ea06792fa8a74e90b507",  # 2026-09-25
+    "FastVGGT": "6526e275a29572653a034762bb3c6c9ce280ff55",  # 2026-11-29
+    "vggt": "a288dd0f14786c93483e45524328726ab7b1b4ce",  # 2026-11-29
 }
 
 
@@ -1513,8 +1519,7 @@ def _code_leaf_dir(code_default: str) -> str:
 
     For example "$METHOD_CODE_ROOT/depth-anything-3/src" -> "depth-anything-3"
     (DA3-L/G/NGL share the official ByteDance-Seed clone, three registry
-    entries), and "$METHOD_CODE_ROOT/RobustVGGT" -> "RobustVGGT" (shared by
-    VGGT, FASTVGGT and ROBUSTVGGT: one clone, three registry entries).
+    entries).
     """
     rest = code_default.split("$METHOD_CODE_ROOT/", 1)[-1]
     return rest.split("/", 1)[0]
@@ -1561,9 +1566,10 @@ def download_method_code(
     """Clones one method's vendored code, if its leaf dir has a verified repo.
 
     The repo comes from METHOD_CODE_REPOS and is checked out at its
-    METHOD_CODE_COMMITS pin, if any. Methods sharing a leaf (e.g. VGGT,
-    FASTVGGT and ROBUSTVGGT -> RobustVGGT) short-circuit to "already_present"
-    on the second and third call once the first has cloned it.
+    METHOD_CODE_COMMITS pin, if any. Methods sharing a leaf (e.g. DA3-L,
+    DA3-G and DA3-NGL -> depth-anything-3) short-circuit to
+    "already_present" on the second and third call once the first has
+    cloned it.
 
     Args:
         spec: The method's registry entry (a `methods.MethodSpec`).

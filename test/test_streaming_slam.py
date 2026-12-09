@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Yu Chen. All rights reserved.
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""scripts/inference/streaming_slam.py: pose readers, conventions and wiring of the streaming SLAM methods."""
+"""spatialarena/models/streaming_slam.py: pose readers, conventions and wiring of the streaming SLAM methods."""
 
 import json
 import os
@@ -11,8 +11,9 @@ import numpy as np
 from spatialarena.download import HF_LOCAL_FILE_CHECKPOINTS, METHOD_CODE_COMMITS, METHOD_CODE_REPOS, _code_leaf_dir
 from spatialarena.methods import resolve_method
 from spatialarena.models import registry
-from scripts.inference.long_sequence_slam import FIXED_INPUT_LAUNCHER, PHASE_LAUNCHER, GpuMemorySampler, phase_command
-from scripts.inference.streaming_slam import (
+from spatialarena.models.long_sequence_slam import FIXED_INPUT_LAUNCHER, PHASE_LAUNCHER, phase_command
+from spatialarena.models.slam import GpuMemorySampler
+from spatialarena.models.streaming_slam import (
     CODE_DIRS,
     METHODS,
     _lingbot_resize,
@@ -131,7 +132,7 @@ def test_load_weights_refuses_a_checkpoint_that_does_not_match_the_model():
     import pytest
     import torch
 
-    from scripts.inference.streaming_slam import load_weights
+    from spatialarena.models.streaming_slam import load_weights
 
     model = torch.nn.Linear(2, 2)
     load_weights(model, {
