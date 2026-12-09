@@ -114,6 +114,10 @@ the aspect ratio and add blank borders instead.
   method here that does this.
 - **PI3_X**: resizes the whole batch to one shared size; which exact formula depends on the
   track, but it is always a resize with no crop or pad margin.
+- **LOOPMAP, SOLV3R, PI4**: each method's own loader resizes the batch to the first image's size,
+  long side 512 (LoopMap, Pi4) or 504 (Solv3R), each side rounded to the patch grid (16, 16, 14),
+  with no crop or pad. On the SLAM protocol's fixed-size inputs the frames are only center-cropped to
+  the patch grid.
 - **DEPTHVLM, SENSENOVA_VISION, and the point-query methods (DEPTHLM, QWEN3_VL)**: resize
   per image (each one can land at a different size, since these methods' own vision towers choose
   their working resolution per image rather than per batch) with no crop or pad.

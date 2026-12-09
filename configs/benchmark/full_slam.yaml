@@ -48,6 +48,9 @@ models:
   - {name: CUT3R, track: rgb}
   - {name: FAST3R, track: rgb}
   - {name: VGGT_OMEGA, track: rgb}
+  - {name: LOOPMAP, track: rgb}
+  - {name: SOLV3R, track: rgb}
+  - {name: PI4, track: rgb}
   - {name: OMNIVGGT, track: rgb}
   - {name: OMNIVGGT, track: rgb_depth}
   - {name: IGGT, track: rgb, env: {INFER_CASE_PARALLELISM: 1}}

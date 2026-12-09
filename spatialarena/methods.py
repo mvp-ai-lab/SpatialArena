@@ -381,6 +381,59 @@ METHOD_SPECS: tuple[MethodSpec, ...] = (
             "preprocessing."),
     ),
     MethodSpec(
+        name="LOOPMAP",
+        adapter="loopmap.py",
+        code_env="LOOPMAP_CODE_PATH",
+        code_default="$METHOD_CODE_ROOT/loopmap",
+        ckpt_env="LOOPMAP_CKPT_PATH",
+        ckpt_default="facebook/loopmap",
+        native=True,
+        aliases=("LOOP_MAP",),
+        input_resolution=512,
+        image_load_resolution=512,
+        resolution_source=(
+            "LoopMap's load_images: long side 512, 16-pixel patches "
+            "(README)."),
+        notes=("VGGT-Omega looped at test time with adaptive stopping "
+               "(arXiv 2612.10865). Gated weights: the HF account needs "
+               "access to facebook/loopmap. No confidence output."),
+    ),
+    MethodSpec(
+        name="SOLV3R",
+        adapter="solv3r.py",
+        code_env="SOLV3R_CODE_PATH",
+        code_default="$METHOD_CODE_ROOT/solv3r",
+        ckpt_env="SOLV3R_CKPT_PATH",
+        ckpt_default="jgkwak/solv3r",
+        native=True,
+        input_resolution=504,
+        image_load_resolution=504,
+        resolution_source=(
+            "Solv3R's load_images: long side 504, 14-pixel patches "
+            "(solv3r/images.py)."),
+        notes=("Looped Transformer multi-view solver (arXiv 2611.02857), run "
+               "offline with 16 calls; cameras fitted to the predicted rays, "
+               "as in its offline benchmark."),
+    ),
+    MethodSpec(
+        name="PI4",
+        adapter="pi4.py",
+        code_env="PI4_CODE_PATH",
+        code_default="$METHOD_CODE_ROOT/Pi4",
+        ckpt_env="PI4_CKPT_PATH",
+        ckpt_default="yyfz233/Pi4",
+        native=True,
+        aliases=("PI_4",),
+        input_resolution=512,
+        image_load_resolution=512,
+        resolution_source=("Pi4's load_images: max side 512, 16-pixel patches "
+                           "(pi4/io.py)."),
+        notes=("4D geometry and motion model (arXiv 2611.23144), geometry "
+               "heads only, metric scale applied. Runs in its own pi4 env "
+               "(torch 2.12.1; scripts/slurm/build_pi4_env.sh). Intrinsics "
+               "fitted to its camera-frame points."),
+    ),
+    MethodSpec(
         name="MAPANYTHING",
         adapter="mapanything.py",
         code_env="MAPANYTHING_CODE_PATH",

@@ -135,6 +135,7 @@ run_inference_once VideoDepth bonn scene 1 '' "$TEST_ROOT/out"
     env = dict(os.environ,
                TEST_ROOT=str(tmp_path),
                PYTHON=str(stub),
+               INFER_PYTHON=str(stub),
                METHOD=method,
                METHOD_ID=method,
                METHOD_NATIVE="1",

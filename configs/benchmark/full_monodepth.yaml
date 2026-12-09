@@ -41,6 +41,9 @@ models:
   - {name: CUT3R, track: rgb, env: {SPATIAL_POLICY: shared}}
   - {name: FAST3R, track: rgb}
   - {name: VGGT_OMEGA, track: rgb, env: {SPATIAL_POLICY: shared-pad}}
+  - {name: LOOPMAP, track: rgb}
+  - {name: SOLV3R, track: rgb}
+  - {name: PI4, track: rgb}
   - {name: MAPANYTHING, track: rgb}
   - {name: OMNIVGGT, track: rgb}
   - {name: DEJAVIEW, track: rgb}

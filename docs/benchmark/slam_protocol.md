@@ -104,6 +104,7 @@ of them, so they are not attempted and have no row in its tables.
 - DEJAVIEW (100; 200 fails with `input tensor must fit into 32-bit index math`).
 - DUST3R and POW3R (< 100: complete-graph global alignment exceeds 180 GB host RAM at 100 frames).
 - IGGT4D (not measured).
+- LOOPMAP, SOLV3R and PI4 (added 2026-12-09, not measured yet).
 
 **Not evaluated on the SLAM track:** GENCEPTION_POSE (always resamples to 81 frames).
 
