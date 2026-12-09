@@ -144,8 +144,11 @@ class FastVGGT(base.BaseModel):
         if (not {"merging", "merge_ratio"} <= set(parameters) or
                 not hasattr(vggt_net.VGGT, "update_patch_dimensions")):
             raise RuntimeError(
-                "FASTVGGT needs FastVGGT's fork of vggt (VGGT(merging=..., merge_ratio=...) and update_patch_dimensions); the vggt loaded from {} is not it. Set FASTVGGT_CODE_PATH to the FastVGGT clone (github.com/mystorm16/FastVGGT)."
-                .format(inspect.getsourcefile(vggt_net.VGGT)))
+                "FASTVGGT needs FastVGGT's fork of vggt (VGGT(merging=..., "
+                "merge_ratio=...) and update_patch_dimensions); the vggt "
+                f"loaded from {inspect.getsourcefile(vggt_net.VGGT)} is not "
+                "it. Set FASTVGGT_CODE_PATH to the FastVGGT clone "
+                "(github.com/mystorm16/FastVGGT).")
         model = vggt_net.VGGT(merging=self.args.merging,
                               merge_ratio=self.args.merge_ratio,
                               vis_attn_map=False)

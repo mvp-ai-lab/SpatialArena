@@ -14,7 +14,8 @@ else of the method changes and its repository is not edited.
 
 ``--dump_vggt_slam_depth DIR`` (VGGT-SLAM only, with or without ``--patch``) also saves the depth and depth
 confidence VGGT predicts for every submap frame, as ``DIR/<image stem>.npz`` (``depth``, ``depth_conf``), by wrapping
-``vggt_slam.solver.Solver.run_predictions``; the solver itself is unchanged (spatialarena/models/slam_depth.py reads the dumps).
+``vggt_slam.solver.Solver.run_predictions``; the solver itself is unchanged (spatialarena/models/slam_depth.py
+reads the dumps).
 """
 
 from __future__ import annotations

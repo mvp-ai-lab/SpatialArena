@@ -140,7 +140,8 @@ class DVD(base.BaseModel):
         return self.checkpoint_file or self.args.ckpt_path
 
     def select_images(self) -> list[str]:
-        """Returns the selected frames as absolute paths, keeping each frame's own name (dycheck frames are symlinks)."""
+        """Returns the selected frames as absolute paths, keeping each frame's own name
+        (dycheck frames are symlinks)."""
         return [
             str(pathlib.Path(path).absolute())
             for path in utils.select_interval(
