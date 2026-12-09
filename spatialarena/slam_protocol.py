@@ -166,6 +166,9 @@ H200_FRAME_BUDGET: dict[str, float | None] = {
     "POW3R": None,
     # Not measured yet.
     "IGGT4D": None,
+    "LOOPMAP": None,
+    "SOLV3R": None,
+    "PI4": None,
 }
 
 # Not evaluated on the SLAM track: GENCEPTION_POSE (always resamples to 81
@@ -176,8 +179,10 @@ EXCLUDED_METHODS = frozenset({"GENCEPTION_POSE"})
 # Run on the short and long ranges although their budget is below the short
 # range's longest input (or unknown); not on the large range (3,821 to 18,846
 # frames per sequence), where they run out of memory.
-ATTEMPTED_SHORT_AND_LONG = frozenset(
-    {"MAPANYTHING", "MAST3R", "DEJAVIEW", "DUST3R", "POW3R", "IGGT4D"})
+ATTEMPTED_SHORT_AND_LONG = frozenset({
+    "MAPANYTHING", "MAST3R", "DEJAVIEW", "DUST3R", "POW3R", "IGGT4D", "LOOPMAP",
+    "SOLV3R", "PI4"
+})
 
 # Per range: methods run on it although their budget is below its longest input
 # (see the module docstring). Every sequence is attempted and failures are

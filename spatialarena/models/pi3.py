@@ -210,31 +210,6 @@ def load_pi3_official_eval_rgb_tensor(image_paths, new_width, device, verbose):
     )
 
 
-def pure_resize_transforms(image_paths, target_wh):
-    """Returns the restoration transforms of Pi3's loaders.
-
-    Both loaders stretch every image to one batch size with no crop and no
-    padding, so a transform needs only the image's own size.
-
-    Args:
-        image_paths: Source images.
-        target_wh: (width, height) of the model input.
-
-    Returns:
-        One `utils.SpatialTransform` per image.
-    """
-    # pylint: disable-next=import-outside-toplevel
-    from PIL import Image
-
-    transforms = []
-    for image_path in image_paths:
-        with Image.open(image_path) as image:
-            transforms.append(
-                utils.SpatialTransform(source_wh=image.size,
-                                       resized_wh=target_wh))
-    return transforms
-
-
 def _network_class(pi3x):
     """Returns Pi3's Pi3X or Pi3 network class."""
     # pylint: disable=import-outside-toplevel
@@ -382,7 +357,7 @@ class Pi3(base.BaseModel):
         return base.ModelInput(
             image_paths=image_paths,
             data=images,
-            transforms=pure_resize_transforms(image_paths, target_wh),
+            transforms=utils.pure_resize_transforms(image_paths, target_wh),
             batch_index=batch_index,
             scratch_dirs=scratch_dirs,
             extra={"model_kwargs": model_kwargs},

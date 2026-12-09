@@ -1404,6 +1404,12 @@ METHOD_CODE_REPOS: dict[str, str] = {
         "https://github.com/facebookresearch/vggt.git",
     "Pi3":
         "https://github.com/yyfz/Pi3.git",
+    "Pi4":
+        "https://github.com/yyfz/Pi4.git",
+    "loopmap":
+        "https://github.com/facebookresearch/loopmap.git",
+    "solv3r":
+        "https://github.com/ubc-vision/solv3r.git",
     "CoMe":
         "https://github.com/co-me-tokens/CoMe.git",
     "CUT3R":
@@ -1511,6 +1517,10 @@ METHOD_CODE_COMMITS: dict[str, str] = {
     "ABot-Recon": "81a773722782bcc41655ea06792fa8a74e90b507",  # 2026-09-25
     "FastVGGT": "6526e275a29572653a034762bb3c6c9ce280ff55",  # 2026-11-29
     "vggt": "a288dd0f14786c93483e45524328726ab7b1b4ce",  # 2026-11-29
+    # The upstream heads when LoopMap, Solv3R and Pi4 were integrated.
+    "loopmap": "535f23794c294f163a78fb93156fa8817f9c1748",  # 2026-12-09
+    "solv3r": "c3851d30fa5c8574352d6b2e1144b5b25143640d",  # 2026-11-11
+    "Pi4": "b9f771f02c5d643523773a95c733e7ea2ba6c171",  # 2026-12-07
 }
 
 

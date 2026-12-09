@@ -1034,6 +1034,60 @@ def record_model_input(width: int, height: int) -> None:
     _MODEL_INPUT_SIZE = [int(width), int(height)]
 
 
+def source_image_size(image_path: str | pathlib.Path,
+                      exif_transpose: bool = False) -> tuple[int, int]:
+    """Returns an image's (width, height), after EXIF orientation if asked."""
+    with Image.open(image_path) as image:
+        if exif_transpose:
+            orientation = image.getexif().get(274, 1)
+            if orientation in (5, 6, 7, 8):  # Rotated by 90 or 270 degrees.
+                return image.height, image.width
+        return image.size
+
+
+def pure_resize_transforms(image_paths: list[str],
+                           target_wh: tuple[int, int],
+                           *,
+                           exif_transpose: bool = False,
+                           policy: str = "resize") -> list[SpatialTransform]:
+    """Returns the transforms of a loader that stretches every image to one
+    size, with no crop and no padding.
+
+    Args:
+        image_paths: Source images.
+        target_wh: (width, height) of the model input.
+        exif_transpose: The loader applies EXIF orientation first.
+        policy: Name recorded in the transforms.
+
+    Returns:
+        One `SpatialTransform` per image.
+    """
+    return [
+        SpatialTransform(source_wh=source_image_size(path, exif_transpose),
+                         resized_wh=tuple(target_wh),
+                         policy=policy) for path in image_paths
+    ]
+
+
+def patch_grid_crop_transforms(image_paths: list[str],
+                               patch_size: int) -> list[SpatialTransform]:
+    """Returns the transforms of `load_patch_grid_tensor`'s center crop."""
+    transforms = []
+    for path in image_paths:
+        width, height = source_image_size(path)
+        crop_w = width // patch_size * patch_size
+        crop_h = height // patch_size * patch_size
+        left = (width - crop_w) // 2
+        top = (height - crop_h) // 2
+        transforms.append(
+            SpatialTransform(source_wh=(width, height),
+                             resized_wh=(width, height),
+                             crop=(left, top, width - crop_w - left,
+                                   height - crop_h - top),
+                             policy=f"fixed_input_crop_patch{patch_size}"))
+    return transforms
+
+
 def load_patch_grid_tensor(image_paths: list[str], patch_size: int):
     """Loads fixed-resolution frames center-cropped to the patch grid.
 
@@ -1043,9 +1097,7 @@ def load_patch_grid_tensor(image_paths: list[str], patch_size: int):
     Returns:
         A [N, 3, H, W] float tensor in [0, 1].
     """
-    # pylint: disable=import-outside-toplevel
-    import torch
-    from torchvision.transforms import functional as TF
+    import torch  # pylint: disable=import-outside-toplevel
 
     tensors = []
     for image_path in image_paths:
@@ -1057,7 +1109,9 @@ def load_patch_grid_tensor(image_paths: list[str], patch_size: int):
             left = (width - crop_w) // 2
             top = (height - crop_h) // 2
             box = (left, top, left + crop_w, top + crop_h)
-            tensors.append(TF.to_tensor(image.crop(box)))
+            rgb = np.asarray(image.crop(box)).copy()
+        # torchvision's to_tensor, without torchvision (not in every env).
+        tensors.append(torch.from_numpy(rgb).permute(2, 0, 1).float() / 255)
     return torch.stack(tensors)
 
 
@@ -1430,6 +1484,39 @@ def intrinsics_from_focals(focals: Any, height: int, width: int) -> np.ndarray:
     intrinsics[:, 0, 2] = (width - 1) / 2.0
     intrinsics[:, 1, 2] = (height - 1) / 2.0
     return intrinsics
+
+
+def intrinsics_from_camera_points(points: Any) -> np.ndarray:
+    """Fits centered pinhole intrinsics to per-pixel camera-frame points.
+
+    For each frame, the focal lengths are the least-squares fit of
+    u - cx = fx * x / z and v - cy = fy * y / z over all pixels, with the
+    principal point at the image center (Pi3's
+    `recover_intrinsic_from_rays_d(force_center_principal_point=True)`).
+
+    Args:
+        points: (N, H, W, 3) points in each camera's frame.
+
+    Returns:
+        (N, 3, 3) float32 intrinsics in pixels of the (H, W) grid.
+    """
+    points = as_numpy(points).astype(np.float64, copy=False)
+    _, height, width, _ = points.shape
+    v, u = np.meshgrid(np.arange(height, dtype=np.float64),
+                       np.arange(width, dtype=np.float64),
+                       indexing="ij")
+    cx, cy = (width - 1) / 2.0, (height - 1) / 2.0
+    z = np.abs(points[..., 2]) + 1e-10
+    x_proj = points[..., 0] / z
+    y_proj = points[..., 1] / z
+    fx = ((x_proj * (u - cx)).sum(axis=(1, 2)) / np.maximum(
+        (x_proj * x_proj).sum(axis=(1, 2)), 1e-12))
+    fy = ((y_proj * (v - cy)).sum(axis=(1, 2)) / np.maximum(
+        (y_proj * y_proj).sum(axis=(1, 2)), 1e-12))
+    intrinsics = np.repeat(np.eye(3)[None], points.shape[0], axis=0)
+    intrinsics[:, 0, 0], intrinsics[:, 1, 1] = fx, fy
+    intrinsics[:, 0, 2], intrinsics[:, 1, 2] = cx, cy
+    return intrinsics.astype(np.float32)
 
 
 def unproject_depths_to_world(depths: Any, extrinsics_w2c: Any,
