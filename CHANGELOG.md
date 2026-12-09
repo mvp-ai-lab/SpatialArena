@@ -4,8 +4,85 @@ SpatialArena changes. The history before the split is in FeedForward-Benchmark's
 
 ## Unreleased
 
+### Added
+
+- Issue forms (`.github/ISSUE_TEMPLATE/`): a bug report that asks for the area, the steps, the logs, the job system
+  and the environment, a results question for leaderboard numbers, and a feature request; blank issues are off, and
+  model submissions are pointed to the submission guide. `python -m spatialarena.collect_env` prints the environment
+  the bug report asks for: the OS, the Python version and environment kind (conda, venv, uv or system), the dependency
+  versions, the PyTorch CUDA build, the GPUs and driver, Slurm, and the git commit, with the home directory shown as
+  `~`. Tested in `test/test_collect_env.py`.
+- CI: a pull-request workflow (`.github/workflows/pr-checks.yml`). The style job runs
+  `scripts/test/check_style.py` (yapf on the changed lines only, the copyright/SPDX header of new files, and over the
+  whole repository: compile, the 120-character limit, `bash -n`, JSON parsing and `node --check` of the webpage
+  scripts) and pylint. The runnable job installs the package and runs `scripts/test/smoke_runnable.sh`: it imports
+  every module (skipping those that need only the optional pyrender or textual), runs each CLI's `--help` and plans
+  every config in `configs/benchmark/`. Both scripts run locally as well.
+- Webpage: a Submit tab for model submissions that we evaluate on our servers (`app/webpage/js/submit.js`). The form
+  takes the model, its code and the licenses of the code and of the weights, the tasks and tracks (checked against
+  `task_track_matrix.py`), the command template (it runs from our checkout, so repository files are
+  `{code_path}/...`; the page lists the outputs each task needs), the checkpoint, an install command or a Docker image,
+  the GPU memory (up to 32 GB on V100 or 128 GB on H200; less memory gets higher priority) and a contact. It validates
+  the fields, keeps a draft in the browser, previews the submission file and the benchmark config we would plan from
+  it, and downloads the file.
+- Submissions are sent by email while there is no backend (GitHub Pages cannot host one): for public models (code and
+  weights reachable without a login), Submit saves the submission file and opens the visitor's email app addressed to
+  the `spatialarena-submit-email` and `spatialarena-submit-cc` meta tags in `index.html`. When the whole file does not
+  fit in the email, the message lists every field needed to start the evaluation and asks for the file as an
+  attachment. Once a backend exists, the `spatialarena-submit-api` meta tag switches the form to it; the API it expects
+  is described at the top of `submit.js`.
+- Docs: `docs/benchmark/submitting_a_model.md`, how to write an inference script the pipeline can run (how the command
+  is run, its placeholders, the depth and COLMAP files each task reads, local testing), linked from the README and the
+  Submit page. `scripts/inference/submission_template.py` is a template to copy into a model's repository (NumPy and
+  Pillow only; it writes the depth maps and the COLMAP model), and `scripts/inference/check_submission_output.py`
+  checks one scene's output the way the evaluator reads it. Tested in `test/test_submission_template.py`.
+
 ### Changed
 
+- Webpage navbar: GitHub and Hugging Face dataset links at the top right. The dark-mode switch is hidden for now; the
+  page still follows a saved choice or the system setting.
+- README: the logo sits on the title line at a smaller size, and a News section starts with the release.
+- README News: Depth Pro 2 (H+) added to the benchmark (30 Nov 2026).
+- Webpage: Depth Pro 2 H+ (`DEPTH_PRO_2_H`) results on MonoDepth and VideoDepth, with its display name, links and
+  model type.
+- Webpage data: Depth Pro 2 H+ is re-scored from its fresh predictions (Hugging Face
+  `Predictions/depth-pro-2-h-fresh-20261127`) under the same protocol as the other methods. All 123 scenes are scored
+  (MonoDepth 34, VideoDepth 89), with the normal MAE where the other methods have it. MonoDepth covers every frame of
+  each scene, as the API models do, rather than the 100-frame subsets of the older runs (aerialmetric 3,596 frames,
+  synth4k 1,959). Its overall score goes from 34.87 to 37.18 and it stays 19th; no other method's rank changes.
+  The earlier Depth Pro 2 H+ reports (2026-11-26) are superseded.
+- Webpage Artifact Viewer: the released subset (`artifacts/`) is re-exported for the new leaderboard, so Depth Pro 2
+  H+ is among the methods shown on every MonoDepth and VideoDepth scene. Per `top_methods`, it takes the place of
+  InfiniDepth on MonoDepth and of DVD on Bonn and DyCheck; on SpatialArena's ChrispAlley1 the camera-conditioned
+  Pi3X [+C] and MapAnything [+C] (now with viewer assets there) also replace VGGT, OmniVGGT and IGGT.
+- README: rewritten for readability. It now has a header with the logo, authors, and badges (arXiv, Hugging Face
+  dataset, leaderboard, tests, coverage, Python, license), the benchmark at a glance, and a task/dataset table. Its
+  quick start follows the dashboard's four steps with their code and terminal output (install, describe your model
+  as one command template, plan and evaluate, compare in the dashboard). It also has a BibTeX citation. The long command references (engine submission, data and artifact formats,
+  evaluator commands, case utilities) keep their content in collapsible sections.
+- Dashboard home: the project links row adds the arXiv paper (https://arxiv.org/abs/2611.32816), before GitHub and
+  the Hugging Face dataset, with arXiv's logomark (`assets/logos/arxiv.svg`, from Simple Icons, CC0).
+- CI: `.github/workflows/tests.yml` runs `pytest test/` on CPU (Python 3.11, CPU PyTorch) for pushes to `main` and
+  for pull requests, and measures the coverage of the `spatialarena` package. On a push to `main` it writes the
+  coverage to the `badges` branch as a shields.io endpoint file (`coverage.json`), which the README's coverage
+  badge reads. It uses only the workflow's own token, with no third-party service.
+- CI: the webpage deployment runs in its own job after the build job. Deploying from the build job sometimes looked
+  up the uploaded artifact before it was registered and failed with "No artifacts named github-pages were found".
+- CI: the test workflow installs the EGL/GL and OpenMP runtimes `open3d` needs on the bare runner. Without them, test
+  collection stopped at the first module importing `open3d`, so no coverage was measured and the badge was never
+  written.
+- Tests: the suite passes without the benchmark data (782 passed), as it must on CI.
+  - The planner tests in `test_evaluator.py` and `test_run_config.py` now use a stand-in benchmark root (the new
+    `benchmark_root` fixture in `test/conftest.py`) instead of the real datasets. It holds one `metadata.json` per
+    selected dataset, listing the scenes of the canonical case lists, with an empty folder per scene. VGGT's
+    checkpoint is given as a stand-in file through `VGGT_CKPT_PATH`.
+  - Two dashboard tests still treated SpatialArena as unscored. It has been scored like every other dataset since it
+    left `LEADERBOARD_EXCLUDED_DATASETS`, so VideoDepth [+C] counts for its track's average once SpatialArena is
+    evaluated. The "not scored" label is now tested with ScanNet++, and two stale docstrings in
+    `benchmark_analyzer.py` are corrected.
+  - Two `materialize_spatialarena` tests checked the masked block of a random-noise JPEG for a maximum of 8. JPEG
+    ringing at quality 95 reaches ~70 there, so they now check the block's mean (~11 masked, ~127 unmasked). One
+    also checked the heatmap at a pixel without a LiDAR point; it now checks the first point outside the mask.
 - The Hugging Face dataset moves to `mvp-lab/SpatialArena-Dataset` (from `Bluefish2333/SpatialArena-Dataset`): the
   dashboard links and download commands, the download and release scripts' default repository, the dataset license
   homepage, and the benchmark docs use the new repository.

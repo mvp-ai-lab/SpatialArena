@@ -20,8 +20,9 @@ This file applies to the full repository unless a more specific `AGENTS.md` is a
   See `docs/models.md`.
 - `scripts/inference/`: the engine's entry point of `spatialarena.models` (`run_model.py`), the alias
   `adapter_utils` (`spatialarena.models.utils`), the MonoDepth size-group planner (`single_view_groups.py`), the custom
-  command adapter (`external_command_adapter.py`), and the launchers that run inside a method's own interpreter
-  (`fixed_input_launcher.py`, `long_sequence_phase_launcher.py`).
+  command adapter (`external_command_adapter.py`), the launchers that run inside a method's own interpreter
+  (`fixed_input_launcher.py`, `long_sequence_phase_launcher.py`), and the submission template and its output checker
+  (`submission_template.py`, `check_submission_output.py`).
 - `scripts/preprocess/`: benchmark dataset materializers, layout normalizers and verifiers.
 - `scripts/download/`: benchmark dataset download scripts (wrapped by `spatialarena/download.py`).
 - `scripts/test/`: case lists, Slurm submission helpers, report summaries and smoke tests.
@@ -90,6 +91,18 @@ python -m py_compile <changed_python_file.py>
 python -m pylint spatialarena scripts test
 python -m pytest test
 ```
+
+Pull requests run the same checks in CI (`.github/workflows/pr-checks.yml`, next to the tests in `tests.yml`). To
+reproduce them locally:
+
+```bash
+python scripts/test/check_style.py --base origin/main  # yapf on the changed lines, headers of new files, compile,
+                                                       # 120-char limit, bash -n, JSON, node --check
+python -m pylint spatialarena scripts test app
+bash scripts/test/smoke_runnable.sh  # imports every module, CLI --help, plans every configs/benchmark/*.yaml
+```
+
+Only the lines a change touches must be yapf-formatted, so older code never blocks a pull request.
 
 A pre-commit hook enforces the first two (py_compile + pylint, on staged files only, so a commit
 is never blocked by a pre-existing issue elsewhere) automatically. `.pylintrc` disables the

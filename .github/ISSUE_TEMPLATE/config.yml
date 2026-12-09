@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Submit a model for evaluation
+    url: https://github.com/mvp-ai-lab/SpatialArena/blob/main/docs/benchmark/submitting_a_model.md
+    about: How to write a compatible inference script and send it to us.
+  - name: Leaderboard
+    url: https://mvp-ai-lab.github.io/SpatialArena/
+    about: The current results and the artifact viewer.
