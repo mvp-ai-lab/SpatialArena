@@ -1,5 +1,5 @@
 {
-  "_comment": "What python/export_release_artifacts.py copies into artifacts/ (committed, served by the Artifact Viewer). Per scene: the top_methods best-ranked methods that have viewer assets for it (a scene's own top_methods overrides the global one), plus extra_methods. license: the spatialarena.dataset_licenses.SOURCE_LICENSES key credited in artifacts/README.md.",
+  "_comment": "What python/export_release_artifacts.py copies into artifacts/ (committed, served by the Artifact Viewer). Per scene: the top_methods best-ranked methods that have viewer assets for it (a scene's own top_methods overrides the global one), plus extra_methods, which take none of the top places. license: the spatialarena.dataset_licenses.SOURCE_LICENSES key credited in artifacts/README.md.",
   "top_methods": 10,
   "extra_methods": {
     "MonoDepth": ["GPT_6_ASTRA", "GEMINI_4_ARGON", "CLAUDE_OPUS_5_5", "LOOPMAP", "PI4", "SOLV3R"],
@@ -23,9 +23,9 @@
     {"task": "VideoDepth", "dataset_key": "spatialarena", "scene": "ChrispAlley1_clip00_cam1", "license": "spatialarena"},
     {"task": "VideoDepth", "dataset_key": "bonn", "scene": "rgbd_bonn_balloon", "license": "bonn_rgbd_dynamic"},
     {"task": "VideoDepth", "dataset_key": "dycheck", "scene": "apple", "license": "dycheck"},
-    {"task": "MVRecon", "dataset_key": "spatialarena", "scene": "YorminsterTheChapteraofRoof", "license": "spatialarena", "top_methods": 7},
-    {"task": "MVRecon", "dataset_key": "spatialarena", "scene": "CambridgeSmallGarden1", "license": "spatialarena", "top_methods": 7},
-    {"task": "MVRecon", "dataset_key": "spatialarena", "scene": "NationalHistoryMuseum2", "license": "spatialarena", "top_methods": 7},
+    {"task": "MVRecon", "dataset_key": "spatialarena", "scene": "YorminsterTheChapteraofRoof", "license": "spatialarena", "top_methods": 4},
+    {"task": "MVRecon", "dataset_key": "spatialarena", "scene": "CambridgeSmallGarden1", "license": "spatialarena", "top_methods": 4},
+    {"task": "MVRecon", "dataset_key": "spatialarena", "scene": "NationalHistoryMuseum2", "license": "spatialarena", "top_methods": 4},
     {"task": "MVRecon", "dataset_key": "eth3d", "scene": "delivery_area", "license": "eth3d"},
     {"task": "MVRecon", "dataset_key": "nrgbd", "scene": "green_room", "license": "nrgbd"},
     {"task": "SfM", "dataset_key": "spatialarena", "scene": "BankUndergroundStation", "license": "spatialarena"},

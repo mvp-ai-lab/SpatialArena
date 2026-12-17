@@ -21,7 +21,8 @@ artifacts/, which the comparison modes read instead
 Per scene it keeps the `top_methods` best-ranked methods (the scene entry's
 own `top_methods` if set, else the config's; ranks are the leaderboard's task
 ranks, from data/results_live.json if present, else data/results.json) that
-have viewer assets for the scene, plus the task's `extra_methods`. Sizes are
+have viewer assets for the scene, plus the task's `extra_methods` (which do not
+take any of the `top_methods` places). Sizes are
 capped: depth scenes keep `frames` frames (`spread` evenly over the scene, or
 the `first` ones, so a video still plays), MVRecon clouds a random subset of
 `points` (GT: `gt_points`) points, and trajectory thumbnails are re-encoded at
@@ -121,6 +122,8 @@ def pick_methods(entry: dict,
 
     These are the `top_methods` best-ranked methods that have viewer assets
     for the scene (default: the config's), then the task's `extra_methods`.
+    Extra methods never take a top place, so adding one does not push an
+    otherwise-released method out.
 
     Args:
         entry: The scene's viewer index entry.
@@ -139,14 +142,13 @@ def pick_methods(entry: dict,
         for item in entry["methods"]
         if (eval_root / item["path"]).exists()
     }
+    extras = config.get("extra_methods", {}).get(task, [])
     picked = [
         available[method]
         for method in order.get(task, [])
-        if method in available
+        if method in available and method not in extras
     ][:top_methods or config["top_methods"]]
-    for method in config.get("extra_methods", {}).get(task, []):
-        if method in available and available[method] not in picked:
-            picked.append(available[method])
+    picked += [available[method] for method in extras if method in available]
     return picked
 
 
