@@ -271,6 +271,16 @@ DEFAULT_DATASET_SPECS = (
         legacy_relative_paths=(pathlib.Path("WeakTextureSfM/texturepoorsfm"),),
     ),
     DatasetSpec(
+        task="SfM",
+        dataset="terrasky3d_ground",
+        relative_path=pathlib.Path("SfM/terrasky3d_ground"),
+    ),
+    DatasetSpec(
+        task="SfM",
+        dataset="terrasky3d_aerial2ground",
+        relative_path=pathlib.Path("SfM/terrasky3d_aerial2ground"),
+    ),
+    DatasetSpec(
         task="MVRecon",
         dataset="nrgbd",
         relative_path=pathlib.Path("MVRecon/nrgbd"),

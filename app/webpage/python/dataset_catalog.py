@@ -337,6 +337,38 @@ DATASET_CATALOG: tuple[DatasetCard, ...] = (
         license_status="unconfirmed",
     ),
     DatasetCard(
+        key="terrasky3d_ground",
+        name="TerraSky3D Ground",
+        intro=("Nine 4K European landmark ground test scenes (eight spanning "
+               "multiple smartphone focal lengths, 13/26/77 mm eq., and one "
+               "13 mm scene) with curated COLMAP poses, evaluated at up to 100 "
+               "equispaced frames per scene."),
+        citation="D'Urso et al., CVPR-W 2026",
+        url="https://huggingface.co/datasets/mattia-durso/TerraSky3D",
+        scenes=9,
+        total_images=1723,
+        evaluated_images=858,
+        scene_type="outdoor landmarks, ground (multi-lens), static, real",
+        license_status="CC BY 4.0",
+        thumbnail_scene="graz_church",
+    ),
+    DatasetCard(
+        key="terrasky3d_aerial2ground",
+        name="TerraSky3D Aerial2Ground",
+        intro=("Three 4K European landmark test scenes pairing handheld ground "
+               "views with drone aerial views in one joint COLMAP model, "
+               "testing cross-view pose estimation at 100 equispaced frames "
+               "per scene."),
+        citation="D'Urso et al., CVPR-W 2026",
+        url="https://huggingface.co/datasets/mattia-durso/TerraSky3D",
+        scenes=3,
+        total_images=1301,
+        evaluated_images=300,
+        scene_type="outdoor landmarks, aerial+ground, static, real",
+        license_status="CC BY 4.0",
+        thumbnail_scene="udine_villalta_castle",
+    ),
+    DatasetCard(
         key="nrgbd",
         name="Neural RGB-D",
         intro=("Rendered indoor scenes (dining rooms, kitchens, a "

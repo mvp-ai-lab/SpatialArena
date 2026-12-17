@@ -109,6 +109,10 @@ READY_REQUIREMENTS: dict[DatasetKey, LayoutRequirement] = {
         LayoutRequirement(require_images=True, require_sparse=True),
     ("SfM", "texturepoorsfm"):
         LayoutRequirement(require_images=True, require_sparse=True),
+    ("SfM", "terrasky3d_ground"):
+        LayoutRequirement(require_images=True, require_sparse=True),
+    ("SfM", "terrasky3d_aerial2ground"):
+        LayoutRequirement(require_images=True, require_sparse=True),
     ("MVRecon", "nrgbd"):
         LayoutRequirement(require_images=True,
                           require_depths=True,

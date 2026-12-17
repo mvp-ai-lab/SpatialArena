@@ -222,10 +222,16 @@ def test_sfm_rgb_depth_runs_only_where_the_released_gt_has_depth():
 
     assert [
         d for d in ("dtu", "eth3d", "hiroom", "imc", "scannetpp",
-                    "spatialarena", "tanks_and_temples", "texturepoorsfm")
-        if track_runs_on("SfM", "rgb_depth", d)
+                    "spatialarena", "tanks_and_temples",
+                    "terrasky3d_aerial2ground", "terrasky3d_ground",
+                    "texturepoorsfm") if track_runs_on("SfM", "rgb_depth", d)
     ] == ["eth3d", "hiroom", "imc", "scannetpp", "spatialarena"]
     assert track_runs_on("SfM", "rgb", "dtu")
+    for dataset in ("terrasky3d_ground", "terrasky3d_aerial2ground"):
+        assert track_runs_on("SfM", "rgb", dataset)
+        assert track_runs_on("SfM", "rgb_sparse_depth", dataset)
+        assert track_runs_on("SfM", "rgb_sparse_depth_cameras", dataset)
+        assert not track_runs_on("SfM", "rgb_depth", dataset)
 
 
 def test_bash_guard_matches_matrix_for_sfm_rgb_depth():

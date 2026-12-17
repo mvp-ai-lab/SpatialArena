@@ -369,6 +369,15 @@ def test_texturepoorsfm_is_marked_unconfirmed_not_guessed():
     assert not is_safe_for_default_public_release("SfM", "texturepoorsfm")
 
 
+def test_terrasky3d_datasets_are_permissive_and_safe_for_public_release():
+    for dataset in ("terrasky3d_ground", "terrasky3d_aerial2ground"):
+        sources = sources_for("SfM", dataset)
+        assert len(sources) == 1
+        assert sources[0].status == "permissive"
+        assert sources[0].license_name == "CC BY 4.0"
+        assert is_safe_for_default_public_release("SfM", dataset)
+
+
 def test_scannetpp_is_marked_restricted_noncommercial():
     sources = sources_for("MVRecon", "scannetpp")
     assert sources[0].status == "restricted_noncommercial"

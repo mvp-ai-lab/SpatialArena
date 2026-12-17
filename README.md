@@ -76,7 +76,7 @@ and the [results dashboard](https://mvp-ai-lab.github.io/SpatialArena/).
 | --- | --- | --- |
 | **MonoDepth** | SpatialArena (ours), Marigold subsets (NYUv2, KITTI, ETH3D, DIODE, ScanNet), AerialMetric, HAMMER, iBims-1, Spring, Synth4K | per-image depth |
 | **VideoDepth** | SpatialArena (ours), Sintel, Bonn, KITTI | temporally consistent depth for a clip |
-| **SfM** | SpatialArena (ours), ETH3D, Tanks-and-Temples, IMC, DTU, ScanNet++, HiRoom, TexturePoorSfM | camera poses (COLMAP) |
+| **SfM** | SpatialArena (ours), ETH3D, Tanks-and-Temples, IMC, DTU, ScanNet++, HiRoom, TexturePoorSfM, TerraSky3D (Ground, Aerial2Ground) | camera poses (COLMAP) |
 | **SLAM** | SpatialArena (ours), 7Scenes, TUM RGB-D (dynamic), Oxford Spires, VBR, KITTI Odometry | the trajectory of one continuous recording |
 | **MVRecon** | SpatialArena (ours), 7Scenes, ETH3D, Tanks-and-Temples, DTU, ScanNet++, HiRoom, NRGBD | multi-view depth and geometry |
 
@@ -390,6 +390,7 @@ python -m spatialarena.eval.sparse_reconstruction_evaluator \
   --experiment_root ~/tmp --experiment_name benchmark_full_pose_VGGT_70750 \
   --methods VGGT --tasks SfM \
   --datasets eth3d tanks_and_temples imc dtu scannetpp hiroom texturepoorsfm \
+    terrasky3d_ground terrasky3d_aerial2ground \
   --output_path ~/tmp/eval_sparse_pose.json --strict
 
 # Check prediction artifacts before evaluating them

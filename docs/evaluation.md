@@ -80,7 +80,7 @@ MAPANYTHING and OMNIVGGT take these tracks.
 `<benchmark_root>/_sparse_depth/`): on VideoDepth KITTI, each frame's raw
 Velodyne scan projected into the left colour camera with KITTI's calibration
 (about 4-5% of the pixels, against the accumulated GT's ~20%); on MVRecon DTU,
-ETH3D and Tanks and Temples, and on SfM those plus IMC and TexturePoorSfM, each image's observed COLMAP keypoints at the depth of their 3D
+ETH3D and Tanks and Temples, and on SfM those plus IMC, TexturePoorSfM, TerraSky3D Ground and TerraSky3D Aerial2Ground, each image's observed COLMAP keypoints at the depth of their 3D
 point (typically 0.1-1% of the pixels). Datasets without such a source (no
 LiDAR, or a COLMAP model without 3D points) do not run these tracks. The SfM
 points come from the reconstruction the SfM poses are scored against, so SfM
@@ -115,13 +115,15 @@ counted once here, not once per task.
 | scannetpp | MVRecon, SfM | 20 | 178,345 | 2,000 | indoor, static, real | restricted_noncommercial (ScanNet++ ToU) |
 | hiroom | MVRecon, SfM | 30 | 400 | 400 | indoor, static, synthetic | restricted_noncommercial (DA3-BENCH "other") |
 | texturepoorsfm | SfM | 30 | 350 | 350 | object (tabletop), static, real | unconfirmed (DetectorFreeSfM data; no data license stated) |
+| terrasky3d_ground | SfM | 9 | 1,723 | 858 | outdoor landmarks, ground (multi-lens), static, real | permissive (CC BY 4.0) |
+| terrasky3d_aerial2ground | SfM | 3 | 1,301 | 300 | outdoor landmarks, aerial+ground, static, real | permissive (CC BY 4.0) |
 | nrgbd | MVRecon | 9 | 10,970 | 900 | indoor, static, synthetic | permissive (per-scene CC-BY/CC-0) |
 | tum_dynamics | SLAM | 9 | 10,806 | 900 | indoor, dynamic (people), real | permissive (CC BY 4.0) |
 | oxford_spires | SLAM | 10 | 38,380 | SLAM: every frame (large), stride 12 (short) | outdoor, campus-scale, real | restricted_noncommercial (CC BY-NC-SA 4.0) |
 | vbr | SLAM | 7 | 86,678 | SLAM: every frame (large) | outdoor, city-scale, real | unconfirmed (no data license stated) |
 | kitti_odometry | SLAM | 11 | 23,201 | SLAM: every frame (large) | outdoor, driving, real | restricted_noncommercial (CC BY-NC-SA 3.0) |
 | spatialarena | MonoDepth, VideoDepth, MVRecon, SfM, SLAM | 30 | 32,655 | 10,072 (VideoDepth: every frame with GT; MVRecon and SfM: 300/scene cap; SLAM: stride 3 short, every frame long/large) | indoor+outdoor, static and crowded, real (handheld 3-camera LiDAR rig) | restricted_noncommercial (CC BY-NC 4.0) |
-| **Total (24 unique datasets)** | | **294** | **451,584** | **34,448** (+ the large-range SLAM frames) | | |
+| **Total (26 unique datasets)** | | **306** | **454,608** | **35,606** (+ the large-range SLAM frames) | | |
 
 ### Per-track case totals (raw -- shared datasets counted once per task, matching the actual number of evaluation runs)
 
@@ -130,9 +132,9 @@ counted once here, not once per task.
 | full-depth | MonoDepth | 6 | 15 | 6,006 | 1,600 |
 | full-depth | VideoDepth | 4 | 74 | 9,145 | 6,053 |
 | full-depth | MVRecon | 7 | 98 | 237,262 | 6,311 |
-| full-pose | SfM | 7 | 122 | 186,787 | 5,861 |
+| full-pose | SfM | 9 | 134 | 189,811 | 7,019 |
 | full-slam | SLAM | 5 | 37 short / 27 long / 28 large | 176,065 | 5,984 (short) / 9,284 (long) / 148,259 (large) |
-| **Total** | | **29 (task,dataset) pairs** | **346 / 336 / 337 (with short / long / large)** | **615,265** | **25,809 / 29,109 / 168,084 (with short / long / large)** |
+| **Total** | | **31 (task,dataset) pairs** | **358 / 348 / 349 (with short / long / large)** | **618,289** | **26,967 / 30,267 / 169,242 (with short / long / large)** |
 
 SpatialArena adds 19 MonoDepth scenes (1,688 images), 15 VideoDepth clips (4,510), 6 MVRecon scenes (5,295), 7 SfM
 scenes (7,680) and 8 SLAM sequences (15,821): 3 short (918 strided frames), 2 long (2,149) and 3 large (10,919),
@@ -141,7 +143,7 @@ the VideoDepth and MVRecon scenes), so these add up to 34,994 but SpatialArena h
 the unique-dataset table.
 
 The case totals are the [Full-Standard Case Lists](#full-standard-case-lists)'
-`187` full-depth + `122` full-pose cases plus one range track's full-slam cases
+`187` full-depth + `134` full-pose cases plus one range track's full-slam cases
 (37 short, 27 long, 28 large; full-slam runs once per range track). MVRecon has 98
 cases: ETH3D's `meadow` and `terrace` have no GT geometry, so ETH3D gives 11 MVRecon
 cases of its 13 scenes (all 13 are SfM cases). SLAM images
@@ -149,11 +151,14 @@ are whole sequences (7-Scenes 17,000, TUM 10,806, Oxford Spires 38,380, VBR
 86,678, KITTI Odometry 23,201); evaluated images are the strided frames of the
 range (short: 7-Scenes and TUM at stride 10, Oxford at 12; long: 7-Scenes and
 TUM at 3; large: Oxford, VBR and KITTI at every frame; see
-`docs/benchmark/slam_protocol.md`). The `615,265`
+`docs/benchmark/slam_protocol.md`). The `618,289`
 "total images" figure double-counts the six shared datasets once per task
-they're used in (that's the real amount of on-disk data each task's own
-run touches); the `451,584` figure in the unique-dataset table above does
-not.
+they're used in (for most datasets that matches the on-disk images each task's
+run touches; for `terrasky3d_ground` and `terrasky3d_aerial2ground`, the
+`1,723` and `1,301` counts reflect the full source archives while default
+materialization writes only the `858` and `300` evaluated frames on disk, or
+every source image with `--max_frames 0`); the `454,608` figure in the
+unique-dataset table above does not double-count shared datasets.
 
 ## Datasets
 
@@ -398,6 +403,42 @@ low-texture household objects), static, real. **License:** unconfirmed -- the
 authors state no data license; do not include in a public release (already
 excluded by default from `scripts/release/pack_and_upload_benchmark_datasets.py`).
 
+### SfM / terrasky3d_ground and terrasky3d_aerial2ground
+
+TerraSky3D (D'Urso et al., CVPR 3DMV Workshop 2026, `arXiv:2603.28287`, HF
+`mattia-durso/TerraSky3D`, pinned revision
+`86e15a103fe6bd11eff4c6e8bfc28ffba26ef179`), downloaded by
+`scripts/download/terrasky3d.sh` (the 12 official `test/<scene>.tar` archives,
+~17.5 GB total: ~10.4 GB ground + ~7.1 GB aerial+ground, keeping all downloaded
+tars intact under `SfM_source/terrasky3d/`) and materialized by
+`scripts/preprocess/materialize_terrasky3d.py` into two SfM datasets:
+
+- `terrasky3d_ground`: 9 ground landmark scenes (`graz_church`,
+  `graz_townhall`, `graz_university`, `munich_frauenkirche`,
+  `munich_marienplatz`, `munich_theatine_church`, `salzburg_andrakirche`,
+  `salzburg_recthe_altstadt`, `vienna_state_opera`), 1,723 source images at
+  2160x3840 (eight scenes spanning multiple focal lengths across 13/26/77 mm
+  eq.; `salzburg_recthe_altstadt` uses the 13 mm lens only); 858 materialized
+  images on disk (up to 100 equispaced frames per scene;
+  `salzburg_recthe_altstadt` keeps all 58).
+- `terrasky3d_aerial2ground`: 3 mixed aerial+ground landmark scenes
+  (`udine_devils_bridge`, `udine_fagagna_church`, `udine_villalta_castle`),
+  1,301 source images mixing 2160x3840 ground frames and 3840x2160 drone
+  `aerial` frames in one joint COLMAP model; 300 materialized images on disk
+  (100 equispaced frames per scene).
+
+The materializer pins the equispaced selection in
+`scripts/preprocess/assets/terrasky3d_sfm_split.json` (`np.linspace(0, N - 1,
+100, dtype=int)` over sorted registered COLMAP image names; pass `--max_frames
+0` with a separate `--benchmark_root` to materialize every source image outside
+the canonical benchmark root), flattens `<cam>/<frame>.jpg` to
+`images/<cam>__<frame>.jpg`, checks that each image matches its COLMAP camera
+dimensions without EXIF rotation, and exports a pruned text COLMAP model
+(`SIMPLE_RADIAL`, cameras, poses, and surviving 3D points with >= 2
+observations) to `sparse/0/` without dense depths. **Scene type:** outdoor
+European landmarks (ground and mixed aerial+ground), static, real.
+**License:** permissive -- CC BY 4.0.
+
 ### MVRecon / nrgbd
 
 Neural RGB-D Surface Reconstruction dataset (Azinović et al., CVPR 2022,
@@ -538,6 +579,8 @@ BENCHMARK_ROOT/
     tanks_and_temples/      # symlink to ../MVRecon/tanks_and_temples
     imc/
     texturepoorsfm/
+    terrasky3d_ground/
+    terrasky3d_aerial2ground/
     spatialarena/
   3DGS/
     dtu/                    # compatibility symlink to ../MVRecon/dtu
@@ -1003,6 +1046,8 @@ frames of a case to multi-view models in one pass and are superseded.
 | SfM | scannetpp | Up to 100 images per scene (see Frame Selection). | DA3-BENCH ScanNet++ COLMAP poses. | Pose metrics: ATE, relative rotation error, direct relative translation-direction error, RPE, RRA@5/15/30, axis-translation RTA@5/15/30, mAA@30, AUC@1/3/5/10/20/30. | Read COLMAP predictions from `sparse/0`, match images by filename, compute relative pose metrics over all matched image pairs, and compute ATE after the pose-aware Sim(3) alignment described under Sparse Pose Metrics. Excluded from the aggregate ranking (see `benchmark/data_leakage_notes.md`). | Same as the first SfM row. |
 | SfM | hiroom | Up to 100 images per scene (see Frame Selection). | DA3-BENCH HiRoom pose arrays exported to COLMAP. | Pose metrics: ATE, relative rotation error, direct relative translation-direction error, RPE, RRA@5/15/30, axis-translation RTA@5/15/30, mAA@30, AUC@1/3/5/10/20/30. | Read COLMAP predictions from `sparse/0`, match images by filename, compute relative pose metrics over all matched image pairs, and compute ATE after the pose-aware Sim(3) alignment described under Sparse Pose Metrics. | Same as the first SfM row. |
 | SfM | texturepoorsfm | All 30 split-v2 bags (350 images; every bag has at most 20 images). | Held-out-object bags with corrected world-to-camera poses (`consolidate_texturepoorsfm.py`). | Pose metrics: ATE, relative rotation error, direct relative translation-direction error, RPE, RRA@5/15/30, axis-translation RTA@5/15/30, mAA@30, AUC@1/3/5/10/20/30. | Read COLMAP predictions from `sparse/0`, match images by filename, compute relative pose metrics over all matched image pairs, and compute ATE after the pose-aware Sim(3) alignment described under Sparse Pose Metrics. | As the first SfM row, without `rgb_depth`, `rgb_masked_depth` or `rgb_masked_depth_cameras` (no depth prior). |
+| SfM | terrasky3d_ground | Up to 100 equispaced images per scene (pinned in `scripts/preprocess/assets/terrasky3d_sfm_split.json`); 9 ground scenes (858 images total; `salzburg_recthe_altstadt` has 58). | Curated COLMAP `SIMPLE_RADIAL` poses and 3D points (`sparse/0`, pruned to the materialized images). | Pose metrics: ATE, relative rotation error, direct relative translation-direction error, RPE, RRA@5/15/30, axis-translation RTA@5/15/30, mAA@30, AUC@1/3/5/10/20/30. | Read COLMAP predictions from `sparse/0`, match images by filename, compute relative pose metrics over all matched image pairs, and compute ATE after the pose-aware Sim(3) alignment described under Sparse Pose Metrics. | As the first SfM row, without `rgb_depth`, `rgb_masked_depth` or `rgb_masked_depth_cameras` (no dense depth prior). |
+| SfM | terrasky3d_aerial2ground | 100 equispaced images per scene (pinned in `scripts/preprocess/assets/terrasky3d_sfm_split.json`); 3 mixed aerial+ground scenes (300 images total). | Curated COLMAP `SIMPLE_RADIAL` poses and 3D points (`sparse/0`, pruned to the materialized images). | Pose metrics: ATE, relative rotation error, direct relative translation-direction error, RPE, RRA@5/15/30, axis-translation RTA@5/15/30, mAA@30, AUC@1/3/5/10/20/30. | Read COLMAP predictions from `sparse/0`, match images by filename, compute relative pose metrics over all matched image pairs, and compute ATE after the pose-aware Sim(3) alignment described under Sparse Pose Metrics. | As the first SfM row, without `rgb_depth`, `rgb_masked_depth` or `rgb_masked_depth_cameras` (no dense depth prior). |
 | SfM | spatialarena | Up to 300 images per scene (SpatialArena's own cap, see Frame Selection) from all 3 rig cameras; 7 scenes. | Refined, Sim(3)-aligned metric poses (`sparse/0`); `rgb_depth` priors from the LiDAR depth PNGs (cm). | Pose metrics: ATE, relative rotation error, direct relative translation-direction error, RPE, RRA@5/15/30, axis-translation RTA@5/15/30, mAA@30, AUC@1/3/5/10/20/30. | Read COLMAP predictions from `sparse/0`, match images by filename, compute relative pose metrics over all matched image pairs, and compute ATE after the pose-aware Sim(3) alignment described under Sparse Pose Metrics. | Same as the first SfM row. |
 | SLAM | 7scenes | The 18 official test sequences, one case each (`SLAM/7scenes/<scene>_seq-NN`). Whole sequence in temporal order, no frame cap, in two range tracks: short (stride 10) and long (stride 3); each track runs only the methods whose H200 single-pass budget covers its longest sequence (`full-slam` suite). | Per-sequence 7Scenes pose files exported to COLMAP `sparse/0`. | ATE RMSE, drift %, RPE (consecutive frames and 1 s), pose AUC@1-30 (as SfM, over frame pairs), completeness; ranked by mean of ATE and drift ranks. | Sim(3) from `pose_alignment.ransac_irls_align_sim3` (LMedS RANSAC over the GTSAM pose-residual fit, then a Cauchy IRLS refit on all frames; no ICP), for both `rgb` and `rgb_depth`; ATE/RPE over all returned frames; the SE(3) ATE, the Sim(3) scale and the inlier ratio are reported alongside. See `benchmark/slam_protocol.md`. | `rgb` short (32): DA3-L, DA3-G, DA3-NGL, VGGT, AMB3R, PI3_X, FASTVGGT, COME, CUT3R, FAST3R, VGGT_OMEGA, LOOPMAP, SOLV3R, PI4, MAPANYTHING, OMNIVGGT, DEJAVIEW, IGGT, IGGT4D, POW3R, DUST3R, MAST3R, ROBUSTVGGT, VGGT_LONG, PI_LONG, VGGT_SLAM, LOGER, ZIPMAP, LINGBOT_MAP, R3, SCAL3R, ABOT_RECON<br>`rgb` long (24): DA3-L, PI3_X, COME, CUT3R, FAST3R, VGGT_OMEGA, LOOPMAP, SOLV3R, PI4, MAPANYTHING, DEJAVIEW, IGGT4D, POW3R, DUST3R, MAST3R, VGGT_LONG, PI_LONG, VGGT_SLAM, LOGER, ZIPMAP, LINGBOT_MAP, R3, SCAL3R, ABOT_RECON<br>`rgb_depth` short (3): PI3_X, MAPANYTHING, OMNIVGGT<br>`rgb_depth` long (2): PI3_X, MAPANYTHING<br>`rgb_masked_depth` short (3): PI3_X, MAPANYTHING, OMNIVGGT<br>`rgb_masked_depth` long (2): PI3_X, MAPANYTHING |
 | SLAM | tum_dynamics | As 7scenes SLAM. | TUM RGB-D ground truth associated with RGB/depth (`max_difference=0.02s`); official per-camera calibration. | As 7scenes SLAM. | As 7scenes SLAM. | Same as the first SLAM row. |
@@ -1250,8 +1295,9 @@ its ICP on camera centers is a center-only fit again. Results computed before
 2026-10-09 used it.
 
 The current full-pose scope excludes RealEstate10K and standalone ScanNet. It
-covers SfM on ETH3D, Tanks-and-Temples, IMC, DTU, ScanNet++, HiRoom, and
-TexturePoorSfM (`scripts/test/full_standard_sfm_cases.txt`). SLAM (7Scenes test
+covers SfM on ETH3D, Tanks-and-Temples, IMC, DTU, ScanNet++, HiRoom,
+TexturePoorSfM, TerraSky3D Ground, TerraSky3D Aerial2Ground, and SpatialArena
+(`scripts/test/full_standard_sfm_cases.txt`). SLAM (7Scenes test
 sequences, TUM RGB-D dynamic sequences, Oxford Spires, VBR and KITTI Odometry) is
 its own `full-slam` suite, one case list per range track
 (`scripts/test/full_standard_slam_cases_{short,long,large}.txt`). ScanNet++ stays in per-dataset
@@ -1319,7 +1365,9 @@ Current checked-in inventory:
 | full-pose | SfM | scannetpp | 20 |
 | full-pose | SfM | hiroom | 30 |
 | full-pose | SfM | texturepoorsfm | 30 (split v2: bags of the 5 held-out objects only, see `scripts/preprocess/assets/texturepoorsfm_split_v2.json`; the other 12 objects are training data in `dataset_aux/texturepoorsfm`) |
-| **full-pose total** | | | **122** |
+| full-pose | SfM | terrasky3d_ground | 9 (official HF test ground scenes, up to 100 equispaced images each; see `scripts/preprocess/assets/terrasky3d_sfm_split.json`) |
+| full-pose | SfM | terrasky3d_aerial2ground | 3 (official HF test mixed aerial+ground scenes, 100 equispaced images each; see `scripts/preprocess/assets/terrasky3d_sfm_split.json`) |
+| **full-pose total** | | | **134** (+ 7 SpatialArena = 141 in `full_standard_sfm_cases.txt`) |
 | full-slam (short, long) | SLAM | 7scenes | 18 |
 | full-slam (short, long) | SLAM | tum_dynamics | 9 |
 | full-slam (short, large) | SLAM | oxford_spires | 10 |
@@ -1678,7 +1726,7 @@ evaluation paths, and verifies:
 
 - canonical artifacts are under `artifacts/full_standard/`;
 - reports mirror the task/dataset/scene layout;
-- all 167 full-depth and 122 full-pose cases have summary rows (full-slam cases are not part of the simulation);
+- every checked-in full-depth and full-pose case from both lists has a summary row (full-slam cases are not part of the simulation);
 - all case reports use the task-specific evaluator JSON name;
 - both PDFs, summaries, failure manifests, and representative artifacts exist;
 - no case failures are recorded.

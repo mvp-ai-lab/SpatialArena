@@ -164,7 +164,7 @@ step exists in this repo -- it never claims something is automatable
 without a verified script path:
 
 - `"automated"` -- `download_all_supported_datasets()` runs the download
-  script and any materialize step for you (22 of the 28 entries as of this
+  script and any materialize step for you (30 of the 36 entries as of this
   writing, including the `legacy_relative_paths` fallbacks like
   `SLAM/7scenes` and `SfM/hiroom`, which need zero steps of their own
   because a sibling entry already materializes the data they resolve to).
@@ -232,7 +232,7 @@ duplicating bytes in the download.
 
 Run `python -c "from spatialarena.eval.dataset_registry import
 DEFAULT_DATASET_SPECS; [print(s.task, s.dataset, s.relative_path) for s in
-DEFAULT_DATASET_SPECS]"` to see the full, current list (28 entries as of
+DEFAULT_DATASET_SPECS]"` to see the full, current list (36 entries as of
 this writing) -- this table is the ground truth if it and the list below
 ever disagree.
 
@@ -252,6 +252,7 @@ ever disagree.
 | SfM, MVRecon | dtu | `SfM/dtu`, `MVRecon/dtu` | `scripts/download/dtu.sh <output_dir>` | `scripts/preprocess/fuse_depth_map_dtu.py` |
 | SfM, MVRecon | scannetpp, hiroom | `SfM/scannetpp`, `MVRecon/scannetpp`, `SfM/hiroom`, `MVRecon/hiroom` | `scripts/download/da3_bench.sh` | `scripts/preprocess/materialize_da3_bench.py --source_root <da3_bench output> --benchmark_root <your benchmark_root> --datasets scannetpp hiroom` |
 | SfM | texturepoorsfm | `SfM/texturepoorsfm` | `scripts/download/texturepoorsfm.sh` | `scripts/preprocess/materialize_texturepoorsfm.py` |
+| SfM | terrasky3d_ground, terrasky3d_aerial2ground | `SfM/terrasky3d_ground`, `SfM/terrasky3d_aerial2ground` | `scripts/download/terrasky3d.sh [scene ...]` | `scripts/preprocess/materialize_terrasky3d.py --source_root <benchmark_root>/SfM_source/terrasky3d --benchmark_root <your benchmark_root>` |
 | MVRecon | nrgbd | `MVRecon/nrgbd` | `scripts/download/nrgbd.sh` | `scripts/preprocess/materialize_nrgbd.py --source_root <nrgbd_raw> --benchmark_root <your benchmark_root>` |
 | SLAM | tum_dynamics | `SLAM/tum_dynamics` | `scripts/download/tum_dynamics.sh` | `scripts/preprocess/materialize_tum_dynamics.py --source_root <tum_dynamics_raw> --benchmark_root <your benchmark_root>`, then `scripts/preprocess/materialize_slam_inputs.py --datasets tum_dynamics` |
 | SLAM | oxford_spires | `SLAM/oxford_spires` | `scripts/download/oxford_spires.sh` | `scripts/preprocess/materialize_oxford_spires.py --raw_root <oxford_spires_raw> --benchmark_root <your benchmark_root>` (needs the lingbot-map code clone), then `scripts/preprocess/materialize_slam_inputs.py --datasets oxford_spires` |
@@ -282,6 +283,17 @@ Notes:
   benchmark` from the per-object pool `dataset_aux/texturepoorsfm`: 30 bags of
   the 5 held-out objects in `scripts/preprocess/assets/texturepoorsfm_split_v2.json`.
   The other 12 objects are training data only.
+- `terrasky3d.sh` downloads the 12 official TerraSky3D test scene tars from
+  Hugging Face (`mattia-durso/TerraSky3D`, CC BY 4.0, pinned revision
+  `86e15a103fe6bd11eff4c6e8bfc28ffba26ef179`, ~17.5 GB total: ~10.4 GB across
+  the 9 ground scenes and ~7.1 GB across the 3 aerial+ground scenes) into
+  `<benchmark root>/SfM_source/terrasky3d/` (`DATA_ROOT_PATH`; `HF_HOME`
+  defaults under `SfM_source/.hf_home`). `materialize_terrasky3d.py` streams
+  the pinned 100-frame equispaced split (`scripts/preprocess/assets/terrasky3d_sfm_split.json`;
+  pass `--max_frames 0` into a separate `--benchmark_root` to keep every image
+  outside the canonical benchmark root) and pruned COLMAP sparse models straight
+  out of the tars into `SfM/terrasky3d_ground` and `SfM/terrasky3d_aerial2ground`
+  without dense depth maps.
 - `nrgbd.sh` downloads Neural RGB-D Surface Reconstruction's
   `neural_rgbd_data.zip` (~7.25GB, 9 scenes) plus its published
   `meshes.zip` (~514MB) from `kaldir.vc.in.tum.de`.

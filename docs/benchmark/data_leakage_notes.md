@@ -177,6 +177,25 @@ External leakage is still unknown: DetectorFreeSfM itself tunes on objects 1012,
 1026 and 1029 (all in our train split, so not in the benchmark), and no other
 model family surveyed here lists TexturePoorSfM as training data.
 
+## TerraSky3D (`terrasky3d_ground` and `terrasky3d_aerial2ground`)
+
+TerraSky3D (`mattia-durso/TerraSky3D`, CVPR 3DMV Workshop 2026) separates its
+training scenes (`train/`) and evaluation scenes (`test/`) at the landmark/scene
+level. SpatialArena uses only the 12 official `test/` scenes (9 ground scenes in
+`terrasky3d_ground` and 3 mixed aerial+ground scenes in
+`terrasky3d_aerial2ground`).
+
+Checked 2026-12-17 against the training-set disclosures of the methods surveyed
+above: no evaluated model lists TerraSky3D in its training data (no evidence of
+frame leakage found; not proven clean for closed or undisclosed corpora).
+
+Remaining domain-overlap caveat (not frame leakage): several test scenes depict
+prominent European landmarks (notably Munich Frauenkirche, Munich Marienplatz,
+Vienna State Opera, and Salzburg old town) that can overlap at the landmark
+level -- with distinct captures, not shared frames -- against internet-photo SfM
+training corpora such as MegaDepth (listed for multiple methods above) and
+MegaScenes.
+
 ## Unquantifiable background risk: Qwen3-VL
 
 Qwen3-VL is used here only as a zero-shot point-query depth baseline; its
@@ -189,13 +208,17 @@ mechanism used for ScanNet++ above.
 
 ## What this means for the aggregate ranking
 
-`scannetpp` is excluded from `build_rankings()`'s inputs
+`scannetpp` and `spring` are excluded from `build_rankings()`'s inputs
 (`LEADERBOARD_EXCLUDED_DATASETS` in `benchmark_analyzer.py`) so the
 majority-contaminated group above can't systematically outscore the
-cleaner group in the overall leaderboard. It remains fully evaluated and
-visible per-task/per-dataset (`task_tables`) as a diagnostic -- useful for
-seeing how a method performs on ScanNet++-style indoor scenes, just not
-folded into the headline score.
+cleaner group in the overall leaderboard. They remain fully evaluated and
+visible per-task/per-dataset (`task_tables`) as diagnostics -- useful for
+seeing how a method performs on those scenes, just not folded into the headline
+score. `terrasky3d_ground` and `terrasky3d_aerial2ground` are also temporarily
+in `LEADERBOARD_EXCLUDED_DATASETS` during rollout (not for leakage, matching the
+temporary exclusion previously used for `spatialarena`) while benchmark runs
+complete across registered SfM methods, so existing rows are not marked
+incomplete or scored 0 on them before those evaluations land.
 
 If a method above gets a public split-disclosure update (e.g. Pow3R
 releases training code, DepthLM coordinates its held-out scenes with

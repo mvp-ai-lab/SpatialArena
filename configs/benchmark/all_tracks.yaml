@@ -55,6 +55,8 @@ datasets:
   - {task: SfM, dataset: scannetpp}
   - {task: SfM, dataset: tanks_and_temples}
   - {task: SfM, dataset: texturepoorsfm}
+  - {task: SfM, dataset: terrasky3d_ground}
+  - {task: SfM, dataset: terrasky3d_aerial2ground}
   - {task: SfM, dataset: spatialarena}
   # SLAM evaluation is light (camera-pose metrics): 64G instead of the engine's 320G default, which
   # would leave one SLAM eval job at a time on the single cpu node (see configs/benchmark/full_slam.yaml).

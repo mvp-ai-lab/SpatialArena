@@ -75,8 +75,10 @@ TASK_TRACK_MATRIX: dict[str, tuple[str, ...]] = {
 # ~98%) and ScanNet++ (complete 256x192 maps) are dense, which leaves only the
 # poses to predict; NRGBD and Tanks and Temples have no depth prior at all. SfM
 # `rgb_depth` runs only where the released SfM ground truth has depth maps:
-# not DTU (images and the sparse model only), Tanks and Temples or Weak-Texture
-# SfM (texturepoorsfm). `rgb_cameras` hands the method the GT camera poses.
+# not DTU (images and the sparse model only), Tanks and Temples, Weak-Texture
+# SfM (texturepoorsfm), or TerraSky3D (`terrasky3d_ground` and
+# `terrasky3d_aerial2ground`). `rgb_cameras` hands the method the GT camera
+# poses.
 # VideoDepth runs it only on SpatialArena, whose released GT has them
 # (`sparse/0`): KITTI has only the OXTS vehicle trajectory in the IMU frame
 # (no IMU-to-camera calibration), and the released GT has no Sintel or DyCheck
@@ -106,11 +108,25 @@ TRACK_DATASETS: dict[tuple[str, str], frozenset[str]] = {
     ("MVRecon", "rgb_sparse_depth_cameras"):
         frozenset({"dtu", "eth3d", "tanks_and_temples"}),
     ("SfM", "rgb_sparse_depth"):
-        frozenset(
-            {"dtu", "eth3d", "imc", "tanks_and_temples", "texturepoorsfm"}),
+        frozenset({
+            "dtu",
+            "eth3d",
+            "imc",
+            "tanks_and_temples",
+            "terrasky3d_aerial2ground",
+            "terrasky3d_ground",
+            "texturepoorsfm",
+        }),
     ("SfM", "rgb_sparse_depth_cameras"):
-        frozenset(
-            {"dtu", "eth3d", "imc", "tanks_and_temples", "texturepoorsfm"}),
+        frozenset({
+            "dtu",
+            "eth3d",
+            "imc",
+            "tanks_and_temples",
+            "terrasky3d_aerial2ground",
+            "terrasky3d_ground",
+            "texturepoorsfm",
+        }),
 }
 
 # (task, track) -> dataset -> the scenes of a dataset in TRACK_DATASETS the pair

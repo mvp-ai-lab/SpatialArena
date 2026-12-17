@@ -51,7 +51,15 @@ SFM_DATASETS = {
     # Not ScanNet++: 19 of its 20 COLMAP models have 3D points without tracks
     # (which image sees which point).
     "MVRecon": ("dtu", "eth3d", "tanks_and_temples"),
-    "SfM": ("dtu", "eth3d", "imc", "tanks_and_temples", "texturepoorsfm"),
+    "SfM": (
+        "dtu",
+        "eth3d",
+        "imc",
+        "tanks_and_temples",
+        "terrasky3d_aerial2ground",
+        "terrasky3d_ground",
+        "texturepoorsfm",
+    ),
 }
 CASE_LISTS = (
     REPO_ROOT / "scripts/test/full_standard_depth_cases.txt",

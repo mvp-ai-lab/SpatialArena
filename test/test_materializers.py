@@ -979,3 +979,727 @@ def test_materialize_eth3d_gt_mesh_attaches_available_scenes_only(tmp_path):
     assert scenes_by_name["courtyard"]["gt_mesh_path"] == "gt_mesh.ply"
     assert "gt_mesh_path" not in scenes_by_name["meadow"]
     assert not (output_root / "meadow" / "gt_mesh.ply").exists()
+
+
+# ---- materialize_terrasky3d ------------------------------------------------
+
+
+def _write_jpeg(
+    path: Path,
+    size: tuple[int, int] = (16, 12),
+    exif_orientation: int | None = None,
+) -> None:
+    """Writes a tiny synthetic JPEG, optionally setting EXIF Orientation."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image = Image.fromarray(np.full((size[1], size[0], 3), 128, dtype=np.uint8))
+    save_kwargs = {}
+    if exif_orientation is not None:
+        exif = image.getexif()
+        exif[274] = exif_orientation
+        save_kwargs["exif"] = exif.tobytes()
+    image.save(path, format="JPEG", **save_kwargs)
+
+
+def _build_synthetic_terrasky3d_scene(
+    scene_dir: Path,
+    *,
+    frames_dir: str = "frames",
+    colmap_ext: str = ".txt",
+    image_size: tuple[int, int] = (16, 12),
+    exif_orientation: int | None = None,
+) -> None:
+    """Creates a tiny TerraSky3D scene folder with 4 frames and 2 cameras."""
+    from spatialarena.geometry import read_write_model  # pylint: disable=import-outside-toplevel
+
+    frames = [
+        ("13/img_0001.jpg", 1, np.array([0.0, 0.0, 0.0])),
+        ("13/img_0002.jpg", 1, np.array([1.0, 0.0, 0.0])),
+        ("26/img_0003.jpg", 2, np.array([2.0, 0.0, 0.0])),
+        ("26/img_0004.jpg", 2, np.array([3.0, 0.0, 0.0])),
+    ]
+    for rel, _cam_id, _tvec in frames:
+        _write_jpeg(
+            scene_dir / frames_dir / rel,
+            size=image_size,
+            exif_orientation=exif_orientation,
+        )
+    # Extra depth payload that must be ignored during SfM materialization.
+    (scene_dir / "depth" / "maps" / "13").mkdir(parents=True, exist_ok=True)
+    (scene_dir / "depth" / "maps" / "13" / "img_0001.h5").write_bytes(b"stub")
+
+    cameras = {
+        1:
+            read_write_model.Camera(
+                id=1,
+                model="SIMPLE_RADIAL",
+                width=16,
+                height=12,
+                params=np.array([12.0, 8.0, 6.0, -0.002]),
+            ),
+        2:
+            read_write_model.Camera(
+                id=2,
+                model="SIMPLE_RADIAL",
+                width=16,
+                height=12,
+                params=np.array([24.0, 8.0, 6.0, 0.03]),
+            ),
+    }
+    # Point 10 observed by frames 1 & 4 (survives 3-frame equispaced keep
+    # [0, 1, 3]). Point 20 observed only by frames 2 & 3 (only 1 surviving
+    # observer when frame 3 is dropped -> must be pruned).
+    obs_by_frame = {
+        1: (np.array([[4.0, 5.0]]), np.array([10])),
+        2: (np.array([[5.0, 6.0]]), np.array([20])),
+        3: (np.array([[6.0, 7.0]]), np.array([20])),
+        4: (np.array([[7.0, 8.0]]), np.array([10])),
+    }
+    images = {}
+    for idx, (rel, cam_id, tvec) in enumerate(frames, start=1):
+        xys, pids = obs_by_frame[idx]
+        images[idx] = read_write_model.BaseImage(
+            id=idx,
+            qvec=np.array([1.0, 0.0, 0.0, 0.0]),
+            tvec=tvec,
+            camera_id=cam_id,
+            name=rel,
+            xys=xys,
+            point3D_ids=pids,
+        )
+    points3d = {
+        10:
+            read_write_model.Point3D(
+                id=10,
+                xyz=np.array([1.0, 0.0, 5.0]),
+                rgb=np.array([200, 100, 50]),
+                error=0.2,
+                image_ids=np.array([1, 4]),
+                point2D_idxs=np.array([0, 0]),
+            ),
+        20:
+            read_write_model.Point3D(
+                id=20,
+                xyz=np.array([2.0, 0.0, 5.0]),
+                rgb=np.array([50, 100, 200]),
+                error=0.3,
+                image_ids=np.array([2, 3]),
+                point2D_idxs=np.array([0, 0]),
+            ),
+    }
+    sparse_dir = scene_dir / "colmap" / "sparse" / "0"
+    sparse_dir.mkdir(parents=True, exist_ok=True)
+    read_write_model.write_model(cameras,
+                                 images,
+                                 points3d,
+                                 str(sparse_dir),
+                                 ext=colmap_ext)
+
+
+def test_terrasky3d_flatten_and_equispaced_selection():
+    from scripts.preprocess import materialize_terrasky3d  # pylint: disable=import-outside-toplevel
+
+    assert (materialize_terrasky3d.flatten_image_name("13/IMG_0001.jpg") ==
+            "13__IMG_0001.jpg")
+    with pytest.raises(ValueError):
+        materialize_terrasky3d.flatten_image_name("../escape.jpg")
+
+    names = [f"13/f_{idx:03d}.jpg" for idx in range(10)]
+    assert materialize_terrasky3d.select_equispaced_names(names, 4) == [
+        "13/f_000.jpg",
+        "13/f_003.jpg",
+        "13/f_006.jpg",
+        "13/f_009.jpg",
+    ]
+    assert len(materialize_terrasky3d.select_equispaced_names(names, 0)) == 10
+
+
+def test_materialize_terrasky3d_from_tar_and_evaluate(tmp_path):
+    from scripts.preprocess import materialize_terrasky3d  # pylint: disable=import-outside-toplevel
+    from scripts.preprocess import verify_benchmark_datasets  # pylint: disable=import-outside-toplevel
+    from spatialarena.eval import dataset_registry  # pylint: disable=import-outside-toplevel
+    from spatialarena.eval import sparse_reconstruction_evaluator  # pylint: disable=import-outside-toplevel
+
+    raw_scene = tmp_path / "raw" / "graz_church"
+    _build_synthetic_terrasky3d_scene(raw_scene)
+
+    tar_root = tmp_path / "tars"
+    (tar_root / "test").mkdir(parents=True)
+    tar_path = tar_root / "test" / "graz_church.tar"
+    with tarfile.open(tar_path, "w") as tar:
+        tar.add(raw_scene, arcname="graz_church")
+
+    benchmark_root = tmp_path / "benchmarks"
+    summary = materialize_terrasky3d.materialize_dataset(
+        tar_root,
+        benchmark_root,
+        dataset_name="terrasky3d_ground",
+        scenes=["graz_church"],
+        max_frames=3,
+        split_path=None,
+    )
+    assert summary["num_scenes"] == 1
+    assert summary["total_images"] == 3
+
+    ds_root = benchmark_root / "SfM" / "terrasky3d_ground"
+    meta_text = (ds_root / "metadata.json").read_text(encoding="utf-8")
+    assert str(tmp_path) not in meta_text
+    meta = json.loads(meta_text)
+    assert meta["provenance"]["source_repo"] == (
+        materialize_terrasky3d.TERRASKY3D_REPO)
+    assert meta["provenance"]["source_revision"] == (
+        materialize_terrasky3d.TERRASKY3D_REVISION)
+    assert meta["provenance"]["split_version"] is None
+    assert meta["scenes"][0]["selection_mode"] == "equispaced_3"
+    assert meta["scenes"][0]["source_total_images"] == 4
+
+    scene_out = ds_root / "graz_church"
+    assert sorted(p.name for p in (scene_out / "images").iterdir()) == [
+        "13__img_0001.jpg",
+        "13__img_0002.jpg",
+        "26__img_0004.jpg",
+    ]
+    assert not (scene_out / "depths").exists()
+
+    cams, imgs, pts = read_model(str(scene_out / "sparse" / "0"))
+    assert sorted(cams) == [1, 2]
+    assert [imgs[i].name for i in sorted(imgs)] == [
+        "13__img_0001.jpg",
+        "13__img_0002.jpg",
+        "26__img_0004.jpg",
+    ]
+    # Point 10 survives (frames 1 & 4 -> new IDs 1 & 3); point 20 is pruned.
+    assert list(pts) == [10]
+    assert pts[10].image_ids.tolist() == [1, 3]
+    assert imgs[2].point3D_ids.tolist() == [-1]
+
+    # Verify against SpatialArena's dataset verifier and sparse evaluator.
+    records = dataset_registry.describe_benchmark_scenes(
+        benchmark_root=benchmark_root,
+        tasks=["SfM"],
+        datasets=["terrasky3d_ground"],
+    )
+    assert verify_benchmark_datasets.verify_record(records[0]) == []
+
+    scene_info = CanonicalDataset(ds_root, task_name="SfM").list_scenes()[0]
+    eval_result = sparse_reconstruction_evaluator.evaluate_sparse_scene(
+        scene_info, scene_out)
+    assert eval_result["num_matched_images"] == 3
+    assert eval_result["metrics"]["ate_rmse"] == pytest.approx(0.0, abs=1e-6)
+    assert eval_result["metrics"]["auc_30"] == pytest.approx(1.0)
+    assert eval_result["metrics"]["mAA_30"] == pytest.approx(1.0)
+
+    # Idempotent rerun with matching mode keeps existing outputs & provenance.
+    rerun = materialize_terrasky3d.materialize_dataset(
+        tar_root,
+        benchmark_root,
+        dataset_name="terrasky3d_ground",
+        scenes=["graz_church"],
+        max_frames=3,
+        split_path=None,
+        overwrite=False,
+    )
+    assert rerun["total_images"] == 3
+    reused_meta = json.loads(
+        (ds_root / "metadata.json").read_text(encoding="utf-8"))
+    assert reused_meta["scenes"][0]["selection_mode"] == "equispaced_3"
+    assert reused_meta["scenes"][0]["source_total_images"] == 4
+
+    # Reusing a scene built with a different selection mode must fail loudly.
+    with pytest.raises(ValueError, match="selection_mode"):
+        materialize_terrasky3d.materialize_dataset(
+            tar_root,
+            benchmark_root,
+            dataset_name="terrasky3d_ground",
+            scenes=["graz_church"],
+            max_frames=0,
+            split_path=None,
+            overwrite=False,
+        )
+
+
+def test_materialize_terrasky3d_from_extracted_dir(tmp_path):
+    from scripts.preprocess import materialize_terrasky3d  # pylint: disable=import-outside-toplevel
+
+    src_root = tmp_path / "extracted"
+    _build_synthetic_terrasky3d_scene(src_root / "udine_devils_bridge")
+    benchmark_root = tmp_path / "benchmarks"
+    summary = materialize_terrasky3d.materialize_dataset(
+        src_root,
+        benchmark_root,
+        dataset_name="terrasky3d_aerial2ground",
+        scenes=["udine_devils_bridge"],
+        max_frames=0,
+        split_path=None,
+    )
+    assert summary["num_scenes"] == 1
+    assert summary["total_images"] == 4
+
+
+def test_materialize_terrasky3d_pinned_split_and_strict_errors(tmp_path):
+    from scripts.preprocess import materialize_terrasky3d  # pylint: disable=import-outside-toplevel
+
+    src_root = tmp_path / "extracted"
+    _build_synthetic_terrasky3d_scene(src_root / "graz_church")
+    _build_synthetic_terrasky3d_scene(src_root / "graz_townhall")
+
+    # Pin a non-equispaced subset [0, 2, 3] instead of equispaced [0, 1, 3].
+    split_path = tmp_path / "tiny_split.json"
+    split_path.write_text(
+        json.dumps({
+            "version": 1,
+            "revision": materialize_terrasky3d.TERRASKY3D_REVISION,
+            "max_frames_per_scene": 3,
+            "datasets": {
+                "terrasky3d_ground": {
+                    "scenes": {
+                        "graz_church": [
+                            "13/img_0001.jpg",
+                            "26/img_0003.jpg",
+                            "26/img_0004.jpg",
+                        ],
+                    },
+                },
+            },
+        }),
+        encoding="utf-8",
+    )
+
+    benchmark_root = tmp_path / "benchmarks"
+    materialize_terrasky3d.materialize_dataset(
+        src_root,
+        benchmark_root,
+        dataset_name="terrasky3d_ground",
+        scenes=["graz_church"],
+        max_frames=3,
+        split_path=split_path,
+    )
+    ds_root = benchmark_root / "SfM" / "terrasky3d_ground"
+    assert sorted(
+        p.name for p in (ds_root / "graz_church" / "images").iterdir()) == [
+            "13__img_0001.jpg",
+            "26__img_0003.jpg",
+            "26__img_0004.jpg",
+        ]
+    meta = json.loads((ds_root / "metadata.json").read_text(encoding="utf-8"))
+    assert meta["provenance"]["split_version"] == 1
+    assert meta["scenes"][0]["selection_mode"] == "split_v1"
+
+    # Missing explicit split file must fail instead of falling back silently.
+    with pytest.raises(FileNotFoundError):
+        materialize_terrasky3d.materialize_dataset(
+            src_root,
+            benchmark_root,
+            dataset_name="terrasky3d_ground",
+            scenes=["graz_church"],
+            max_frames=3,
+            split_path=tmp_path / "missing_split.json",
+        )
+
+    # Scene absent from matching pinned split must also raise.
+    with pytest.raises(ValueError, match="missing from"):
+        materialize_terrasky3d.materialize_dataset(
+            src_root,
+            benchmark_root,
+            dataset_name="terrasky3d_ground",
+            scenes=["graz_townhall"],
+            max_frames=3,
+            split_path=split_path,
+        )
+
+
+def test_materialize_terrasky3d_scenes_subset_preserves_metadata(tmp_path):
+    from scripts.preprocess import materialize_terrasky3d  # pylint: disable=import-outside-toplevel
+
+    src_root = tmp_path / "extracted"
+    _build_synthetic_terrasky3d_scene(src_root / "graz_church")
+    _build_synthetic_terrasky3d_scene(src_root / "graz_townhall")
+    benchmark_root = tmp_path / "benchmarks"
+
+    materialize_terrasky3d.materialize_dataset(
+        src_root,
+        benchmark_root,
+        dataset_name="terrasky3d_ground",
+        scenes=["graz_townhall", "graz_church", "graz_church"],
+        max_frames=3,
+        split_path=None,
+    )
+    # Update only graz_church; graz_townhall must remain in metadata.json.
+    summary = materialize_terrasky3d.materialize_dataset(
+        src_root,
+        benchmark_root,
+        dataset_name="terrasky3d_ground",
+        scenes=["graz_church"],
+        max_frames=0,
+        split_path=None,
+        overwrite=True,
+    )
+    assert summary["num_scenes"] == 2
+    assert summary["total_images"] == 7
+
+    meta = json.loads((benchmark_root / "SfM" / "terrasky3d_ground" /
+                       "metadata.json").read_text(encoding="utf-8"))
+    assert [s["scene_name"] for s in meta["scenes"]] == [
+        "graz_church",
+        "graz_townhall",
+    ]
+    assert meta["scenes"][0]["selection_mode"] == "all"
+    assert meta["scenes"][0]["total_images"] == 4
+    assert meta["scenes"][1]["selection_mode"] == "equispaced_3"
+    assert meta["scenes"][1]["total_images"] == 3
+    assert meta["scenes"][1]["source_total_images"] == 4
+
+    with pytest.raises(ValueError, match="must not be empty"):
+        materialize_terrasky3d.materialize_dataset(
+            src_root,
+            benchmark_root,
+            dataset_name="terrasky3d_ground",
+            scenes=[],
+            split_path=None,
+        )
+
+
+def test_materialize_terrasky3d_overwrite_keeps_existing_on_failure(tmp_path):
+    from scripts.preprocess import materialize_terrasky3d  # pylint: disable=import-outside-toplevel
+
+    raw_scene = tmp_path / "raw" / "graz_church"
+    _build_synthetic_terrasky3d_scene(raw_scene)
+    tar_root = tmp_path / "tars"
+    (tar_root / "test").mkdir(parents=True)
+    tar_path = tar_root / "test" / "graz_church.tar"
+    with tarfile.open(tar_path, "w") as tar:
+        tar.add(raw_scene, arcname="graz_church")
+
+    benchmark_root = tmp_path / "benchmarks"
+    # Missing source before first run must not leave an empty dataset dir.
+    with pytest.raises(FileNotFoundError):
+        materialize_terrasky3d.materialize_dataset(
+            tmp_path / "empty_src",
+            benchmark_root,
+            dataset_name="terrasky3d_ground",
+            scenes=["graz_church"],
+            split_path=None,
+        )
+    assert not (benchmark_root / "SfM" / "terrasky3d_ground").exists()
+
+    materialize_terrasky3d.materialize_dataset(
+        tar_root,
+        benchmark_root,
+        dataset_name="terrasky3d_ground",
+        scenes=["graz_church"],
+        max_frames=3,
+        split_path=None,
+    )
+    tar_path.unlink()
+    with pytest.raises(FileNotFoundError):
+        materialize_terrasky3d.materialize_dataset(
+            tar_root,
+            benchmark_root,
+            dataset_name="terrasky3d_ground",
+            scenes=["graz_church"],
+            max_frames=3,
+            split_path=None,
+            overwrite=True,
+        )
+    scene_out = benchmark_root / "SfM" / "terrasky3d_ground" / "graz_church"
+    assert len(list((scene_out / "images").iterdir())) == 3
+    assert (scene_out / "sparse" / "0" / "images.txt").is_file()
+
+
+def test_materialize_terrasky3d_tar_anonymized_frames_and_bin_colmap(tmp_path):
+    from scripts.preprocess import materialize_terrasky3d  # pylint: disable=import-outside-toplevel
+
+    raw_scene = tmp_path / "raw" / "graz_church"
+    _build_synthetic_terrasky3d_scene(
+        raw_scene,
+        frames_dir="frames_anonymized",
+        colmap_ext=".bin",
+        image_size=(16, 12),
+    )
+    # Add decoy raw `frames/` with wrong dimensions to verify `frames_anonymized`
+    # takes precedence in tar mode just as in directory mode.
+    for rel in ("13/img_0001.jpg", "13/img_0002.jpg", "26/img_0003.jpg",
+                "26/img_0004.jpg"):
+        _write_jpeg(raw_scene / "frames" / rel, size=(8, 8))
+
+    tar_root = tmp_path / "tars"
+    (tar_root / "test").mkdir(parents=True)
+    with tarfile.open(tar_root / "test" / "graz_church.tar", "w") as tar:
+        tar.add(raw_scene, arcname="graz_church")
+
+    benchmark_root = tmp_path / "benchmarks"
+    summary = materialize_terrasky3d.materialize_dataset(
+        tar_root,
+        benchmark_root,
+        dataset_name="terrasky3d_ground",
+        scenes=["graz_church"],
+        max_frames=3,
+        split_path=None,
+    )
+    assert summary["total_images"] == 3
+    meta = json.loads((benchmark_root / "SfM" / "terrasky3d_ground" /
+                       "metadata.json").read_text(encoding="utf-8"))
+    assert meta["scenes"][0]["source_frames_dir"] == "frames_anonymized"
+
+
+def test_materialize_terrasky3d_rejects_bad_size_and_exif(tmp_path):
+    from scripts.preprocess import materialize_terrasky3d  # pylint: disable=import-outside-toplevel
+
+    bad_size_root = tmp_path / "bad_size"
+    _build_synthetic_terrasky3d_scene(
+        bad_size_root / "graz_church",
+        image_size=(12, 16),
+    )
+    with pytest.raises(ValueError, match="has size"):
+        materialize_terrasky3d.materialize_dataset(
+            bad_size_root,
+            tmp_path / "bench_size",
+            dataset_name="terrasky3d_ground",
+            scenes=["graz_church"],
+            max_frames=3,
+            split_path=None,
+        )
+    assert not (tmp_path / "bench_size" / "SfM" / "terrasky3d_ground" /
+                "graz_church").exists()
+
+    bad_exif_root = tmp_path / "bad_exif"
+    _build_synthetic_terrasky3d_scene(
+        bad_exif_root / "graz_church",
+        exif_orientation=6,
+    )
+    with pytest.raises(ValueError, match="EXIF Orientation=6"):
+        materialize_terrasky3d.materialize_dataset(
+            bad_exif_root,
+            tmp_path / "bench_exif",
+            dataset_name="terrasky3d_ground",
+            scenes=["graz_church"],
+            max_frames=3,
+            split_path=None,
+        )
+    assert not (tmp_path / "bench_exif" / "SfM" / "terrasky3d_ground" /
+                "graz_church").exists()
+
+
+def test_materialize_terrasky3d_cli_main(tmp_path, capsys):
+    from scripts.preprocess import materialize_terrasky3d  # pylint: disable=import-outside-toplevel
+
+    src_root = tmp_path / "extracted"
+    _build_synthetic_terrasky3d_scene(src_root / "graz_church")
+    benchmark_root = tmp_path / "benchmarks"
+    split_path = tmp_path / "split.json"
+    split_path.write_text(
+        json.dumps({
+            "version": 1,
+            "revision": materialize_terrasky3d.TERRASKY3D_REVISION,
+            "max_frames_per_scene": 3,
+            "datasets": {
+                "terrasky3d_ground": {
+                    "scenes": {
+                        "graz_church": [
+                            "13/img_0001.jpg",
+                            "13/img_0002.jpg",
+                            "26/img_0004.jpg",
+                        ],
+                    },
+                },
+            },
+        }),
+        encoding="utf-8",
+    )
+
+    materialize_terrasky3d.main([
+        "--source_root",
+        str(src_root),
+        "--benchmark_root",
+        str(benchmark_root),
+        "--datasets",
+        "terrasky3d_ground",
+        "--scenes",
+        "graz_church",
+        "--max_frames",
+        "3",
+        "--split_path",
+        str(split_path),
+    ])
+    payload = json.loads(capsys.readouterr().out)
+    assert len(payload) == 1
+    assert payload[0]["dataset"] == "terrasky3d_ground"
+    assert payload[0]["total_images"] == 3
+
+    with pytest.raises(SystemExit):
+        materialize_terrasky3d.parse_args([
+            "--datasets",
+            "terrasky3d_ground",
+            "terrasky3d_aerial2ground",
+            "--scenes",
+            "graz_church",
+        ])
+    with pytest.raises(SystemExit):
+        materialize_terrasky3d.parse_args(["--scenes"])
+    with pytest.raises(SystemExit):
+        materialize_terrasky3d.parse_args(["--max_frames", "-1"])
+
+
+def test_materialize_terrasky3d_reuse_validation_and_midrun_recovery(tmp_path):
+    import shutil  # pylint: disable=import-outside-toplevel
+    from scripts.preprocess import materialize_terrasky3d  # pylint: disable=import-outside-toplevel
+
+    src_root = tmp_path / "extracted"
+    _build_synthetic_terrasky3d_scene(src_root / "graz_church")
+    # Second scene has a mismatched image size so export fails after source
+    # discovery, after graz_church has already committed.
+    _build_synthetic_terrasky3d_scene(
+        src_root / "graz_townhall",
+        image_size=(12, 16),
+    )
+    benchmark_root = tmp_path / "benchmarks"
+
+    with pytest.raises(ValueError, match="has size"):
+        materialize_terrasky3d.materialize_dataset(
+            src_root,
+            benchmark_root,
+            dataset_name="terrasky3d_ground",
+            scenes=["graz_church", "graz_townhall"],
+            max_frames=3,
+            split_path=None,
+        )
+    ds_root = benchmark_root / "SfM" / "terrasky3d_ground"
+    # Scene 1's full provenance must already be persisted in metadata.json.
+    meta = json.loads((ds_root / "metadata.json").read_text(encoding="utf-8"))
+    assert [s["scene_name"] for s in meta["scenes"]] == ["graz_church"]
+    assert meta["scenes"][0]["selection_mode"] == "equispaced_3"
+    assert meta["scenes"][0]["source_total_images"] == 4
+
+    # Fix scene 2 and rerun without --overwrite: scene 1 is reused cleanly.
+    shutil.rmtree(src_root / "graz_townhall")
+    _build_synthetic_terrasky3d_scene(src_root / "graz_townhall")
+    summary = materialize_terrasky3d.materialize_dataset(
+        src_root,
+        benchmark_root,
+        dataset_name="terrasky3d_ground",
+        scenes=["graz_church", "graz_townhall"],
+        max_frames=3,
+        split_path=None,
+        overwrite=False,
+    )
+    assert summary["num_scenes"] == 2
+    assert summary["total_images"] == 6
+
+    # Overwrite failure AFTER source discovery must preserve the existing scene
+    # and leave no .staging_* or .backup_* folders behind.
+    shutil.rmtree(src_root / "graz_church")
+    _build_synthetic_terrasky3d_scene(
+        src_root / "graz_church",
+        image_size=(12, 16),
+    )
+    with pytest.raises(ValueError, match="has size"):
+        materialize_terrasky3d.materialize_dataset(
+            src_root,
+            benchmark_root,
+            dataset_name="terrasky3d_ground",
+            scenes=["graz_church"],
+            max_frames=3,
+            split_path=None,
+            overwrite=True,
+        )
+    assert len(list((ds_root / "graz_church" / "images").iterdir())) == 3
+    assert not list(ds_root.glob(".staging_*"))
+    assert not list(ds_root.glob(".backup_*"))
+
+    # Stale metadata counts must be rejected on reuse.
+    meta = json.loads((ds_root / "metadata.json").read_text(encoding="utf-8"))
+    meta["scenes"][0]["total_images"] = 999
+    (ds_root / "metadata.json").write_text(json.dumps(meta), encoding="utf-8")
+    with pytest.raises(ValueError, match="metadata counts"):
+        materialize_terrasky3d.materialize_dataset(
+            src_root,
+            benchmark_root,
+            dataset_name="terrasky3d_ground",
+            scenes=["graz_church"],
+            max_frames=3,
+            split_path=None,
+            overwrite=False,
+        )
+
+    # Negative max_frames must raise ValueError.
+    with pytest.raises(ValueError, match="max_frames"):
+        materialize_terrasky3d.materialize_dataset(
+            src_root,
+            benchmark_root,
+            dataset_name="terrasky3d_ground",
+            scenes=["graz_church"],
+            max_frames=-1,
+            split_path=None,
+        )
+
+
+def test_terrasky3d_registration_split_cases_and_yaml_agree():
+    import re  # pylint: disable=import-outside-toplevel
+    import yaml  # pylint: disable=import-outside-toplevel
+    from scripts.preprocess import materialize_terrasky3d  # pylint: disable=import-outside-toplevel
+    from spatialarena.eval import dataset_registry  # pylint: disable=import-outside-toplevel
+
+    root = Path(__file__).resolve().parents[1]
+    split = materialize_terrasky3d.load_split()
+    assert split["max_frames_per_scene"] == 100
+    assert split["revision"] == materialize_terrasky3d.TERRASKY3D_REVISION
+    assert len(split["revision"]) == 40
+    assert all(ch in "0123456789abcdef" for ch in split["revision"])
+    dl_text = (root /
+               "scripts/download/terrasky3d.sh").read_text(encoding="utf-8")
+    rev_match = re.search(
+        r"TERRASKY3D_REVISION=\$\{TERRASKY3D_REVISION:-([0-9a-f]{40})\}",
+        dl_text,
+    )
+    assert rev_match is not None
+    assert rev_match.group(1) == materialize_terrasky3d.TERRASKY3D_REVISION
+
+    cases = (root / "scripts/test/full_standard_sfm_cases.txt").read_text(
+        encoding="utf-8").splitlines()
+    sfm_cfg = yaml.safe_load(
+        (root / "configs/benchmark/full_sfm.yaml").read_text(encoding="utf-8"))
+    all_cfg = yaml.safe_load(
+        (root /
+         "configs/benchmark/all_tracks.yaml").read_text(encoding="utf-8"))
+
+    expected_counts = {
+        "terrasky3d_ground": (9, 858),
+        "terrasky3d_aerial2ground": (3, 300),
+    }
+    for dataset_name, (n_scenes, n_images) in expected_counts.items():
+        spec = dataset_registry.find_dataset_spec("SfM", dataset_name)
+        assert spec is not None
+        assert spec.relative_path == Path("SfM") / dataset_name
+        ds_split = split["datasets"][dataset_name]
+        assert len(ds_split["scenes"]) == n_scenes
+        assert ds_split["total_selected_images"] == n_images
+        assert sum(len(v) for v in ds_split["scenes"].values()) == n_images
+        for scene_name, frames in ds_split["scenes"].items():
+            assert 0 < len(frames) <= split["max_frames_per_scene"], scene_name
+            assert frames == sorted(frames), scene_name
+            assert len(frames) == len(set(frames)), scene_name
+            flattened = [
+                materialize_terrasky3d.flatten_image_name(name)
+                for name in frames
+            ]
+            assert len(flattened) == len(set(flattened)), scene_name
+        listed = [
+            line.split("|")[2]
+            for line in cases
+            if line.startswith(f"SfM|{dataset_name}|")
+        ]
+        assert listed == list(ds_split["scenes"])
+        assert {"task": "SfM", "dataset": dataset_name} in sfm_cfg["datasets"]
+        assert {"task": "SfM", "dataset": dataset_name} in all_cfg["datasets"]
+
+    # Case list order must match DEFAULT_DATASET_SPECS registry order.
+    case_datasets_in_order = list(
+        dict.fromkeys(
+            line.split("|")[1] for line in cases if line.startswith("SfM|")))
+    registry_sfm = [
+        spec.dataset
+        for spec in dataset_registry.DEFAULT_DATASET_SPECS
+        if spec.task == "SfM"
+    ]
+    assert case_datasets_in_order == [
+        ds for ds in registry_sfm if ds in case_datasets_in_order
+    ]

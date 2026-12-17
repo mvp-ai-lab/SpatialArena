@@ -921,7 +921,7 @@ PY
 # (TRACK_DATASETS in spatialarena/task_track_matrix.py; test_task_track_matrix.py keeps the two in step).
 MVRECON_RGB_DEPTH_DATASETS="7scenes dtu eth3d"
 # The SfM datasets whose released GT has depth maps: the only ones SfM rgb_depth runs on (TRACK_DATASETS as above; DTU,
-# Tanks and Temples and Weak-Texture SfM have none).
+# Tanks and Temples, Weak-Texture SfM, and TerraSky3D have none).
 SFM_RGB_DEPTH_DATASETS="eth3d hiroom imc scannetpp spatialarena"
 # The SLAM datasets whose inputs have depth maps, and the sequences of those without any (no LiDAR depth): SLAM
 # rgb_depth runs only on the first and never on the second (TRACK_DATASETS / TRACK_EXCLUDED_SCENES as above).

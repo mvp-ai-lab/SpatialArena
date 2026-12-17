@@ -10,12 +10,13 @@ The sparse-depth tracks hand it the kind of sparse depth a real system has:
   into the left colour camera (`image_02`) with KITTI's calibration
   (`P_rect_02 @ R_rect_00 @ Tr_velo_to_cam`): about 4-5% of the pixels,
   against the accumulated GT's ~20%.
-- **SfM points** (DTU, ETH3D, Tanks and Temples on MVRecon; those plus IMC and
-  TexturePoorSfM on SfM): the keypoints each image observes in the scene's
-  COLMAP model (`points2D` with a 3D point), at the depth of that 3D point in
-  the image's camera, typically 0.1-1% of the pixels. These points come from
-  the same reconstruction the SfM poses are scored against, so SfM results on
-  these tracks are SfM-assisted, not pose estimation.
+- **SfM points** (DTU, ETH3D, Tanks and Temples on MVRecon; those plus IMC,
+  TexturePoorSfM, TerraSky3D Ground, and TerraSky3D Aerial2Ground on SfM): the
+  keypoints each image observes in the scene's COLMAP model (`points2D` with a
+  3D point), at the depth of that 3D point in the image's camera, typically
+  0.1-1% of the pixels. These points come from the same reconstruction the SfM
+  poses are scored against, so SfM results on these tracks are SfM-assisted,
+  not pose estimation.
 
 The priors are materialized once
 (`scripts/preprocess/materialize_sparse_depth_priors.py`) as point lists, one

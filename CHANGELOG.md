@@ -6,6 +6,14 @@ SpatialArena changes. The history before the split is in FeedForward-Benchmark's
 
 ### Added
 
+- SfM benchmark datasets: TerraSky3D (`mattia-durso/TerraSky3D`, CC BY 4.0, CVPR 3DMV Workshop 2026) integrated as
+  `SfM/terrasky3d_ground` (9 ground landmark test scenes; 858 evaluated images at up to 100 equispaced frames/scene)
+  and `SfM/terrasky3d_aerial2ground` (3 mixed aerial+ground Udine test scenes; 300 evaluated images at 100 equispaced
+  frames/scene). Includes a pinned-revision Hugging Face downloader (`scripts/download/terrasky3d.sh`, ~17.5 GB),
+  streaming tar/dir materializer (`scripts/preprocess/materialize_terrasky3d.py`), pinned split manifest
+  (`scripts/preprocess/assets/terrasky3d_sfm_split.json`), sparse-depth prior wiring (`rgb_sparse_depth` and
+  `rgb_sparse_depth_cameras`; no dense depths), and temporary `LEADERBOARD_EXCLUDED_DATASETS` rollout exclusion until
+  registered SfM methods finish evaluating on the 12 new scenes.
 - Three methods, on the `rgb` track of every task (MonoDepth, VideoDepth, SfM, SLAM, MVRecon):
   - `LOOPMAP` (facebookresearch/loopmap): VGGT-Omega looped at test time with adaptive stopping. Its weights are
     gated (`facebook/loopmap`): the HF account needs access.

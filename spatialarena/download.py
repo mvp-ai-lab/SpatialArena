@@ -318,6 +318,78 @@ DATASET_DOWNLOADS: tuple[DatasetDownloadEntry, ...] = (
         env={"OUTPUT_DIR": "{texturepoorsfm_staging_root}"},
     ),
     DatasetDownloadEntry(
+        task="SfM",
+        dataset="terrasky3d_ground",
+        status="automated",
+        notes=("TerraSky3D HF test tars (9 ground scenes, ~10.4 GB of "
+               "~17.5 GB total); materialized with the pinned 100-frame "
+               "split."),
+        steps=(
+            (
+                "download",
+                (
+                    _bash("scripts/download/terrasky3d.sh"),
+                    "graz_church",
+                    "graz_townhall",
+                    "graz_university",
+                    "munich_frauenkirche",
+                    "munich_marienplatz",
+                    "munich_theatine_church",
+                    "salzburg_andrakirche",
+                    "salzburg_recthe_altstadt",
+                    "vienna_state_opera",
+                ),
+            ),
+            (
+                "materialize",
+                (
+                    _python(),
+                    _bash("scripts/preprocess/materialize_terrasky3d.py"),
+                    "--source_root",
+                    "{benchmark_root}/SfM_source/terrasky3d",
+                    "--benchmark_root",
+                    "{benchmark_root}",
+                    "--datasets",
+                    "terrasky3d_ground",
+                ),
+            ),
+        ),
+        env={"DATA_ROOT_PATH": "{benchmark_root}/SfM_source"},
+    ),
+    DatasetDownloadEntry(
+        task="SfM",
+        dataset="terrasky3d_aerial2ground",
+        status="automated",
+        notes=("TerraSky3D HF test tars (3 mixed aerial+ground scenes, "
+               "~7.1 GB of ~17.5 GB total); materialized with the pinned "
+               "100-frame split."),
+        steps=(
+            (
+                "download",
+                (
+                    _bash("scripts/download/terrasky3d.sh"),
+                    "udine_devils_bridge",
+                    "udine_fagagna_church",
+                    "udine_villalta_castle",
+                ),
+            ),
+            (
+                "materialize",
+                (
+                    _python(),
+                    _bash("scripts/preprocess/materialize_terrasky3d.py"),
+                    "--source_root",
+                    "{benchmark_root}/SfM_source/terrasky3d",
+                    "--benchmark_root",
+                    "{benchmark_root}",
+                    "--datasets",
+                    "terrasky3d_aerial2ground",
+                ),
+            ),
+        ),
+        env={"DATA_ROOT_PATH": "{benchmark_root}/SfM_source"},
+    ),
+    DatasetDownloadEntry(
         task="MVRecon",
         dataset="scannetpp",
         status="automated",

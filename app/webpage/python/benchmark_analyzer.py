@@ -74,6 +74,8 @@ DATASET_DISPLAY_NAMES = {
     "synth4k": "Synth4K",
     "tanks_and_temples": "Tanks and Temples",
     "hiroom": "HiRoom",
+    "terrasky3d_ground": "TerraSky3D Ground",
+    "terrasky3d_aerial2ground": "TerraSky3D Aerial2Ground",
     "texturepoorsfm": "Weak-Texture SfM",
     "tum_dynamics": "TUM Dynamics",
     "oxford_spires": "Oxford Spires",
@@ -732,8 +734,16 @@ METRIC_KEYS = [metric["key"] for metric in METRICS]
 # Spring (MonoDepth) is excluded for the same reason: its evaluation frames
 # come from the Spring train split, which DA3, MapAnything, CUT3R, OmniVGGT
 # and Deja View train on. SpatialArena is scored and averaged like every other
-# dataset.
-LEADERBOARD_EXCLUDED_DATASETS = {"scannetpp", "spring"}
+# dataset. TerraSky3D (`terrasky3d_ground`, `terrasky3d_aerial2ground`) is
+# temporarily left out while benchmark evaluation rolls out across registered
+# SfM methods (not due to data leakage), so existing rows are not marked
+# incomplete or scored 0 on it before those runs finish.
+LEADERBOARD_EXCLUDED_DATASETS = {
+    "scannetpp",
+    "spring",
+    "terrasky3d_ground",
+    "terrasky3d_aerial2ground",
+}
 
 # Percent forms of the depth evaluator's fractions (it writes the percent form
 # only for AbsRel, delta 1.03 and 1.25).

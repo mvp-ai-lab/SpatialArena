@@ -564,6 +564,23 @@ SOURCE_LICENSES: dict[str, SourceLicense] = {
                 "attribution, by the repository maintainer's decision of "
                 "2026-10-16)."),
         ),
+    "terrasky3d":
+        SourceLicense(
+            name="TerraSky3D",
+            homepage="https://huggingface.co/datasets/mattia-durso/TerraSky3D",
+            status="permissive",
+            license_name="CC BY 4.0",
+            license_url="https://creativecommons.org/licenses/by/4.0/",
+            citation=(
+                "D'Urso, M., Hu, Y., Rossi, M., Sormann, C., Fraundorfer, F. "
+                '"TerraSky3D: Multi-View Reconstructions of European '
+                'Landmarks in 4K." CVPR Workshop (3DMV), 2026 '
+                "(arXiv:2603.28287)."),
+            notes=("12 official Hugging Face test scenes split into "
+                   "terrasky3d_ground (9 ground scenes) and "
+                   "terrasky3d_aerial2ground (3 mixed aerial+ground scenes), "
+                   "materialized at up to 100 equispaced frames per scene."),
+        ),
 }
 
 # Maps a registered (task, dataset) pair -- see
@@ -597,6 +614,8 @@ DATASET_SOURCES: dict[tuple[str, str], tuple[str, ...]] = {
     ("SfM", "hiroom"): ("hiroom",),
     ("MVRecon", "hiroom"): ("hiroom",),
     ("SfM", "texturepoorsfm"): ("texturepoorsfm",),
+    ("SfM", "terrasky3d_ground"): ("terrasky3d",),
+    ("SfM", "terrasky3d_aerial2ground"): ("terrasky3d",),
     ("MVRecon", "nrgbd"): ("nrgbd",),
     ("SLAM", "tum_dynamics"): ("tum_dynamics",),
     ("SLAM", "oxford_spires"): ("oxford_spires",),
